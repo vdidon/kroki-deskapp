@@ -719,6 +719,9 @@ source, options); a re-render therefore naturally retries errors.
   start-up and per-document `document/transform` timing); log a URL through
   `journal::redact_url`. Shown by the « Journal » dialog (`ui/js/journal.js`), opened
   from the Info dialog (everything) or a plugin card (filtered).
+- `glyphs.rs` — meshes of the Plotly 3D text labels from the font outlines
+  (command `vectorize_text`, see « Plotly » under Frontend). Pure Rust, no
+  Tauri types: testable alone.
 - `state.rs` — `AppState`, `SettingsState`, etc. (settings persisted in
   `%APPDATA%\kroki-deskapp\settings.json`, next to `plugins\` and, like it,
   outside the Tauri identity folder — `plugins::app_dir`).
@@ -988,6 +991,21 @@ source, options); a re-render therefore naturally retries errors.
   crossing, while the 8192×1024 canvas was repainted per label — 4 labelled `scatter3d`
   figures went 9.3 → 3.6 s, meshes byte-identical. **Re-run the script after updating
   `plotly.min.js`**: it is idempotent and fails if a pattern is no longer found exactly once.
+  **3D labels built in Rust** (3.32.0, `glyphs.rs` + `ui/js/plotlytext.js`): even patched,
+  vectorize-text cost ~10 ms per distinct label, on the main thread. The script also adds
+  a hook to gl-scatter3d's per-(font, text) glyph cache (module 9366):
+  `window.__kdVectorizeText(text, font)` is asked on a miss. Before `newPlot`,
+  `renderPlotly` predicts the labels (`text`, `textfont` → `layout.font` → Plotly's
+  default family) and gets them all from the `vectorize_text` command (binary answer,
+  `glyphs::encode`): face picked like Windows Chromium picks it from the CSS list
+  (fontdb, first installed family, `sans-serif` = Arial), shaped by rustybuzz, outlines
+  tessellated by lyon, normalized like vectorize-text (ink box centred, y down, 1/64).
+  Not bit-identical to the raster chain (exact outline vs. 1 px contour): validated
+  visually by A/B screenshots. **Anything not guaranteed is `null` → Plotly's own chain**:
+  unpredicted label (`texttemplate`, per-point fonts), markup, RTL, missing glyph, a face
+  the webview would synthesize or a variable font, generics other than `sans-serif`/`serif`,
+  and everything outside Windows (fontconfig aliases). A wrong prediction costs time,
+  never a wrong label; the markers' own glyph (`●`) is left to Plotly.
 - `ui/renderer/` — page of the hidden render webview and its vendored engines.
 - Vendors (`ui/vendor/`, `ui/renderer/vendor/`) are pre-built bundles
   committed to the repo. `vendor/dbml.js` is an esbuild bundle of `@softwaretechnik/dbml-renderer`
@@ -1125,8 +1143,9 @@ satisfies the notice requirements, not the bundles.
 - `connect-src` must keep `ipc: http://ipc.localhost` (3.31.0). Without it
   the CSP blocks Tauri's custom-protocol IPC and **every** command silently
   falls back to `postMessage`: JSON only, a raw `tauri::ipc::Response`
-  arrives as an array of numbers instead of an `ArrayBuffer` (5.5 MB:
-  690 ms vs 92 ms).
+  arrives as an array of numbers instead of an `ArrayBuffer` (5.5 MB of
+  Plotly label meshes: 690 ms vs 92 ms) — the reason `plotlytext.js`
+  decodes both forms.
 
 ## Platform constraints
 

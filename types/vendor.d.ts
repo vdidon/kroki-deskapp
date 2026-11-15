@@ -145,8 +145,27 @@ export interface Plotly {
   relayout(el: HTMLElement, update: Record<string, unknown>): Promise<PlotlyHTMLElement>;
 }
 
+/** Font object of the glyph cache of gl-scatter3d (module 9366 of the bundle). */
+export interface PlotlyGlyphFont {
+  family: string;
+  weight: string;
+  style: string;
+  variant: string;
+}
+
+/** `[triangles, outlines]` as two vectorize-text calls return them, in em units. */
+export type PlotlyGlyphMeshes = [
+  { cells: number[][]; positions: number[][] },
+  { edges: number[][]; positions: number[][] },
+];
+
 declare global {
   interface Window {
+    /**
+     * Hook added by `scripts/patch_plotly.py`, asked on a glyph cache miss;
+     * `null` = Plotly vectorizes the text itself (plotlytext.js).
+     */
+    __kdVectorizeText?: (text: string, font: PlotlyGlyphFont) => PlotlyGlyphMeshes | null;
     markdownit(options?: MarkdownItOptions): MarkdownIt;
     hljs: Hljs;
     DOMPurify: DOMPurify;

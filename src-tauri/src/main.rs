@@ -10,6 +10,7 @@ mod commands;
 mod drop_target;
 mod engine;
 mod git;
+mod glyphs;
 mod journal;
 mod kroki;
 mod manager;
@@ -148,6 +149,7 @@ fn main() {
             commands::open_link,
             commands::take_pending_anchors,
             commands::read_data_file,
+            commands::vectorize_text,
             commands::export_html,
             commands::save_session,
             plugins::list_plugins,

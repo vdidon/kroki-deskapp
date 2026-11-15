@@ -21,10 +21,18 @@ clean-pslg — for nothing:
 Validated on 2026-10-19: 588 meshes byte-for-byte identical to the original chain
 (full sequence, same font options as Plotly); 4 figures 9.3 → 3.6 s.
 
+4. **Hook for meshes built elsewhere** (module 9366, the per-(font, text) glyph cache of
+   gl-scatter3d): on a cache miss, `window.__kdVectorizeText(text, font)` is asked first;
+   if it returns `[triangles, outlines]`, the two vectorize-text calls are skipped. The
+   app fills it with meshes built from the font outlines in Rust (`src-tauri/src/glyphs.rs`,
+   `ui/js/plotlytext.js`); `null` keeps the chain above. Not identical output, by design.
+
 Re-run after every update of `plotly.min.js`:
     uv run scripts/patch_plotly.py
-Idempotent. Fails if a pattern is not found exactly once: the upstream code has
-changed, the patch must be re-examined (and may have become unnecessary).
+Idempotent, replacement by replacement (a bundle patched by an older version of this
+script gets the new ones). Fails if a pattern is found neither exactly once nor already
+replaced: the upstream code has changed, the patch must be re-examined (and may have
+become unnecessary).
 """
 
 from pathlib import Path
@@ -70,16 +78,24 @@ REPLACEMENTS = [
         "V.__kdDirty=[Math.min(V.width,tt+4*Se),Math.min(V.height,je+4*re),V.height,V.width];"
         "var Ue=l(G.getImageData(0,0,tt,je).data,[je,tt,4]);",
     ),
+    # 4. glyph cache miss: meshes supplied by the app first
+    (
+        "m.triangles=!0;var b=s(c,m);m.triangles=!1;var p=s(c,m),k,M;",
+        'var kd=typeof __kdVectorizeText=="function"?__kdVectorizeText(c,f):null;'
+        "m.triangles=!0;var b=kd?kd[0]:s(c,m);m.triangles=!1;var p=kd?kd[1]:s(c,m),k,M;",
+    ),
 ]
 
 
 def main() -> None:
     # Raw bytes: do not let Python rewrite the vendor's line endings.
     text = TARGET.read_bytes().decode("utf-8")
-    if MARKER in text:
-        print(f"already patched: {TARGET}")
-        return
+    applied = 0
     for old, new in REPLACEMENTS:
+        # Already applied. Not `old not in text`: some replacements keep
+        # their pattern inside (prefix added in front of it).
+        if text.count(new) == 1:
+            continue
         count = text.count(old)
         if count != 1:
             raise SystemExit(
@@ -87,8 +103,14 @@ def main() -> None:
                 f"patch to be re-examined:\n  {old[:100]}"
             )
         text = text.replace(old, new)
-    TARGET.write_bytes((MARKER + text).encode("utf-8"))
-    print(f"patched ({len(REPLACEMENTS)} replacements): {TARGET}")
+        applied += 1
+    if not applied:
+        print(f"already patched: {TARGET}")
+        return
+    if not text.startswith(MARKER):
+        text = MARKER + text
+    TARGET.write_bytes(text.encode("utf-8"))
+    print(f"patched ({applied} replacements): {TARGET}")
 
 
 if __name__ == "__main__":

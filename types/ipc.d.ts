@@ -26,6 +26,15 @@ export interface TabsPayload {
   active: number | null;
 }
 
+/** `glyphs::TextRequest`: a Plotly 3D label and the font fields of its cache key. */
+export interface TextRequest {
+  text: string;
+  family: string;
+  weight: string;
+  style: string;
+  variant: string;
+}
+
 /** `commands::DocPayload`. */
 export interface DocPayload {
   id: number;
@@ -218,6 +227,11 @@ export interface Commands {
   /** `null` = no marks (setting off, outside a repository, ignored file…). */
   git_changes: { args: { docId: number }; ret: GitChanges | null };
   read_data_file: { args: { baseDir: string; rel: string }; ret: string };
+  /**
+   * Binary `tauri::ipc::Response`: meshes in the `glyphs::encode` format —
+   * `ArrayBuffer` over the custom-protocol IPC, byte array over `postMessage`.
+   */
+  vectorize_text: { args: { requests: TextRequest[] }; ret: ArrayBuffer | number[] };
   export_html: { args: { suggestedName: string; html: string }; ret: boolean };
   save_session: { args: NoArgs; ret: boolean };
   // plugins.rs

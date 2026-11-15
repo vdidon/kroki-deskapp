@@ -5,6 +5,20 @@ All notable changes to Kroki Desk are recorded in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.32.0] — 2026-11-16
+
+### Changed
+- **3D Plotly figures with text labels open several times faster**: the
+  labels of a `scatter3d` are now built from the font outlines by the
+  application (about 0.15 ms per label) instead of being traced from a
+  canvas image in the window (about 10 ms each, with the window frozen).
+  On a report with five figures and 680 labels, the window is no longer
+  frozen for about 8 seconds. The text is the same, in the same font, and
+  slightly smoother. Labels the application cannot reproduce exactly
+  (markup such as `<br>`, right-to-left text, a font the window would
+  substitute) are still drawn by Plotly, as before; on Linux, all of them.
+  The report above now opens in under 5 seconds instead of about 12.
+
 ## [3.31.0] — 2026-11-16
 
 ### Added
@@ -1059,6 +1073,7 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
 - Single-instance **CLI** and **local Kroki API** (HTTP `127.0.0.1`), plus
   support for an optional external Kroki server.
 
+[3.32.0]: #3320--2026-11-16
 [3.31.0]: #3310--2026-11-16
 [3.30.0]: #3300--2026-10-28
 [3.29.0]: #3290--2026-10-22

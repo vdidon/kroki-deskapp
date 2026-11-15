@@ -1,6 +1,6 @@
 [package]
 name = "kroki_deskapp"
-version = "3.31.0"
+version = "3.32.0"
 description = "Markdown viewer with Kroki diagram rendering"
 repository = "https://github.com/vdidon/kroki-deskapp"
 license = "MIT"
@@ -17,6 +17,9 @@ zip = { version = "8", default-features = false, features = ["deflate-flate2-zli
 base64 = "0.22.1"
 dunce = "1.0.5"
 flate2 = "1.1.9"
+# Plotly 3D text labels built from font outlines (glyphs.rs): system font
+# discovery, shaping (kerning/ligatures like the canvas), tessellation.
+fontdb = "0.24"
 # Uncommitted-change marks (git.rs): reads HEAD and the excludes in pure Rust.
 # Never the system `git`: it would read the repository's config, whose
 # core.fsmonitor / filters / textconv run commands — opening a document in a
@@ -33,9 +36,11 @@ gix = { version = "0.90", default-features = false, features = [
 ] }
 # Line diff of HEAD vs the file on disk (git.rs), histogram algorithm.
 imara-diff = "0.2"
+lyon_tessellation = "1.0"
 notify = "8.2.0"
 pikchr = "0.1.4"
 reqwest = "0.13.4"
+rustybuzz = "0.20"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.150"
 svgbob = "0.7.6"

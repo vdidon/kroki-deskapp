@@ -8,7 +8,9 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
 use crate::engine;
+use crate::glyphs;
 use crate::i18n;
+use crate::journal;
 use crate::kroki::{self, KrokiState};
 use crate::manager;
 use crate::server;
@@ -535,6 +537,32 @@ pub fn read_data_file(base_dir: String, rel: String) -> Result<String, String> {
         return Err(tr!("error.data_file.json_only"));
     }
     read_confined(&base_dir, &rel).map_err(|e| e.message)
+}
+
+/// Meshes of the Plotly 3D text labels of a figure, built from the font
+/// outlines (see `glyphs.rs`): binary answer (`ArrayBuffer` on the JS side,
+/// format in `glyphs::encode`), seeded into Plotly's cache by
+/// `ui/js/plotlytext.js`. Off the main thread: CPU work, ~0.15 ms per label.
+#[tauri::command]
+pub async fn vectorize_text(requests: Vec<glyphs::TextRequest>) -> tauri::ipc::Response {
+    let bytes = tauri::async_runtime::spawn_blocking(move || {
+        let t0 = std::time::Instant::now();
+        let meshes = glyphs::vectorize(&requests);
+        let done = meshes.iter().filter(|m| m.is_some()).count();
+        journal::info(
+            "plotly",
+            format!(
+                "3D text labels: {done}/{} vectorized in {} ms, {} left to Plotly",
+                requests.len(),
+                t0.elapsed().as_millis(),
+                requests.len() - done
+            ),
+        );
+        glyphs::encode(&meshes)
+    })
+    .await
+    .unwrap_or_default();
+    tauri::ipc::Response::new(bytes)
 }
 
 /// Failure of a confined read. `not_found` is only true for a path that
