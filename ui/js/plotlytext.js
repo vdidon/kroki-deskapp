@@ -1,88 +1,171 @@
 // @ts-check
-// Plotly 3D text labels built in Rust (`src-tauri/src/glyphs.rs`).
+// Plotly 3D text labels built in Rust (`src-tauri/src/glyphs/`).
 //
 // Plotly gl3d turns each label of a `scatter3d` with `mode: "…text"` into a
 // triangle mesh, on the main thread, at ~10 ms per distinct label (canvas
-// raster → contours → triangulation). It keeps the result in a per-(font,
-// text) cache for the page's lifetime. Before `Plotly.newPlot`, this module
-// predicts the labels of the figure, has them all built from the font
-// outlines in one `vectorize_text` call, and holds the meshes until Plotly
-// asks for them through the hook that `scripts/patch_plotly.py` adds to that
-// cache (`window.__kdVectorizeText`). A label it did not predict, or that the
-// backend left unresolved, is answered `null`: Plotly's own chain builds it,
-// as before — a wrong prediction only costs time, never a wrong label.
+// raster → contours → triangulation), and keeps it in a per-(font, text)
+// cache for the page's lifetime. `scripts/patch_plotly.py` adds a hook to that
+// cache (`window.__kdVectorizeText`). Nothing is predicted here:
+//
+// 1. `newPlotWithText` runs `Plotly.newPlot` with the hook in collect mode:
+//    each label Plotly asks for is answered empty (`false`, not cached by
+//    Plotly) and laid out by Plotly's own `vectorize-text` on a context that
+//    records its `fillText` calls instead of painting — tags, sub/superscripts
+//    and line breaks exactly as Plotly lays them out — each run measured by
+//    the webview (`measureText`: advance, ink box);
+// 2. one `vectorize_text` call builds the meshes from the font outlines and
+//    checks every run against that measurement;
+// 3. `Plotly.redraw`: the hook now hands out the meshes. A label the backend
+//    left unresolved, or measured differently, gets `null` — Plotly's own
+//    chain builds it, as before. A wrong guess costs time, never a label.
+// The figure stays hidden between 1 and 3 (labels missing, ~100 ms).
+// Outside a collection (axis ticks after a zoom, a label first seen during a
+// later interaction), the hook answers `null`: Plotly's chain, synchronous.
 
 import { invoke } from "./app.js";
 
+/** @typedef {import("../../types/vendor").Plotly} Plotly */
 /** @typedef {import("../../types/vendor").PlotlyGlyphFont} PlotlyGlyphFont */
 /** @typedef {import("../../types/vendor").PlotlyGlyphMeshes} PlotlyGlyphMeshes */
-/** @typedef {import("../../types/ipc").TextRequest} TextRequest */
-
-/** Plotly's default `layout.font.family`, inherited by `textfont`. */
-const DEFAULT_FAMILY = '"Open Sans", verdana, arial, sans-serif';
+/** @typedef {import("../../types/vendor").VectorizeText} VectorizeText */
+/** @typedef {import("../../types/ipc").LabelRequest} LabelRequest */
+/** @typedef {import("../../types/ipc").RunRequest} RunRequest */
 
 /** Cache key of module 9366 of the bundle, extended with the text. */
 /** @param {string} text @param {PlotlyGlyphFont} font */
 const keyOf = (text, font) =>
-  [font.style, font.weight, font.variant, font.family, text].join("\u0000");
+  [font.style, font.weight, font.variant, font.family, String(text)].join("\u0000");
 
-/** Meshes delivered by the backend, not yet taken by Plotly. */
+/** Meshes built by the backend, not yet taken by Plotly. */
 /** @type {Map<string, PlotlyGlyphMeshes>} */
 const ready = new Map();
-/** Keys already asked for (in flight or ready), shared by concurrent figures. */
+/** Labels left to Plotly's chain (unresolved, mismatched, failed call). */
+const settled = new Set();
+/** Labels requested and not answered yet, shared by concurrent figures. */
 /** @type {Map<string, Promise<void>>} */
-const asked = new Map();
+const inflight = new Map();
+/**
+ * Divisor Plotly applied when it first asked for a label. The cache divides
+ * fresh meshes by the trace's pixel ratio, which is still 1 during the first
+ * `newPlot` and 2 by the redraw: a mesh handed over at the redraw is scaled
+ * back so that it ends up as Plotly's own would have.
+ * @type {Map<string, number>}
+ */
+const firstDivisor = new Map();
+/** @param {number | undefined} ratio */
+const divisor = (ratio) => (ratio && ratio !== 1 ? ratio : 1);
 
-window.__kdVectorizeText = (text, font) => {
-  const key = keyOf(text, font);
-  const meshes = ready.get(key);
-  if (!meshes) return null;
-  ready.delete(key); // Plotly caches it from now on
-  return meshes;
+/** Labels collected during the current `newPlot` (one figure at a time). */
+/** @type {{ labels: Map<string, LabelRequest>, waits: Set<Promise<void>> } | null} */
+let collecting = null;
+/** Serializes the collect windows of concurrent figures. */
+let gate = Promise.resolve();
+
+// Recording context: Plotly's layout of a label, without the raster. Font,
+// alignment and measurements go through a real 2D context, so `font` reads
+// back serialized by the webview exactly as `vectorize-text` expects it.
+const measure = /** @type {CanvasRenderingContext2D} */ (
+  document.createElement("canvas").getContext("2d")
+);
+/** @type {RunRequest[]} */
+let runs = [];
+const recorder = {
+  __kdRecord: true,
+  fillStyle: "",
+  get font() {
+    return measure.font;
+  },
+  set font(v) {
+    measure.font = v;
+  },
+  get textAlign() {
+    return measure.textAlign;
+  },
+  set textAlign(v) {
+    measure.textAlign = v;
+  },
+  get textBaseline() {
+    return measure.textBaseline;
+  },
+  set textBaseline(v) {
+    measure.textBaseline = v;
+  },
+  get direction() {
+    return measure.direction;
+  },
+  set direction(v) {
+    measure.direction = v;
+  },
+  fillRect() {},
+  /** @param {string} text */
+  measureText(text) {
+    return measure.measureText(text);
+  },
+  /** @param {string} text @param {number} x @param {number} y */
+  fillText(text, x, y) {
+    const m = measure.measureText(text);
+    runs.push({
+      text,
+      font: measure.font,
+      x,
+      y,
+      width: m.width,
+      ink: [
+        m.actualBoundingBoxLeft,
+        m.actualBoundingBoxRight,
+        m.actualBoundingBoxAscent,
+        m.actualBoundingBoxDescent,
+      ],
+    });
+  },
+  getImageData() {
+    return { data: new Uint8ClampedArray(0) };
+  },
 };
+/** Stand-in for vectorize-text's 8192×1024 canvas (only its size is read). */
+const canvas = { width: 8192, height: 1024 };
 
 /**
- * @param {unknown} v
- * @returns {v is ArrayLike<unknown>}
+ * Plotly's layout of a label, as the runs it would paint.
+ * @param {string} text
+ * @param {Record<string, unknown>} options vectorize-text options of the call
+ * @param {VectorizeText} vectorize
+ * @returns {LabelRequest}
  */
-const isList = (v) => Array.isArray(v) || (ArrayBuffer.isView(v) && !(v instanceof DataView));
-
-/**
- * Labels Plotly will vectorize for this figure, with their font — as
- * `convert.js` of scatter3d computes them: `text` as is (a scalar repeated),
- * `textfont` falling back on `layout.font` then on Plotly's default.
- * Not predicted (left to Plotly): `texttemplate`, per-point fonts.
- * @param {unknown[]} data
- * @param {Record<string, any>} layout
- * @returns {TextRequest[]}
- */
-function predictLabels(data, layout) {
-  const lf = layout.font || {};
-  const tf0 = layout.template?.layout?.font || {};
-  /** @type {TextRequest[]} */
-  const out = [];
-  for (const raw of data) {
-    const trace = /** @type {Record<string, any>} */ (raw);
-    if (!trace || trace.type !== "scatter3d") continue;
-    if (typeof trace.mode !== "string" || !trace.mode.includes("text")) continue;
-    if (trace.texttemplate != null) continue;
-    const tf = trace.textfont || {};
-    if (["family", "weight", "style", "variant"].some((k) => isList(tf[k]))) continue;
-    const font = {
-      family: String(tf.family ?? lf.family ?? tf0.family ?? DEFAULT_FAMILY),
-      weight: String(tf.weight ?? lf.weight ?? tf0.weight ?? "normal"),
-      style: String(tf.style ?? lf.style ?? tf0.style ?? "normal"),
-      variant: String(tf.variant ?? lf.variant ?? tf0.variant ?? "normal"),
-    };
-    const texts = isList(trace.text) ? Array.from(trace.text) : [trace.text];
-    for (const x of texts) {
-      // Same conversion as the bundle (module 5964); "" becomes "▼", left to Plotly.
-      const text = !x && x !== 0 ? "" : String(x);
-      if (text) out.push({ text, ...font });
-    }
-  }
-  return out;
+function layoutOf(text, options, vectorize) {
+  runs = [];
+  vectorize(text, { ...options, canvas, context: recorder });
+  const label = { runs };
+  runs = [];
+  return label;
 }
+
+window.__kdVectorizeText = (text, font, options, vectorize, ratio) => {
+  const key = keyOf(text, font);
+  const mesh = ready.get(key);
+  if (mesh) {
+    ready.delete(key); // Plotly caches it from now on
+    const f = divisor(ratio) / (firstDivisor.get(key) ?? 1);
+    if (f !== 1) for (const part of mesh) for (const p of part.positions) (p[0] *= f), (p[1] *= f);
+    return mesh;
+  }
+  if (!collecting || settled.has(key)) {
+    // Plotly's own chain, scaled like its first answer would have been.
+    const f = divisor(ratio) / (firstDivisor.get(key) ?? divisor(ratio));
+    if (f === 1) return null;
+    const own = /** @type {PlotlyGlyphMeshes} */ ([
+      vectorize(text, { ...options, triangles: true }),
+      vectorize(text, { ...options, triangles: false }),
+    ]);
+    for (const part of own) for (const p of part.positions) (p[0] *= f), (p[1] *= f);
+    return own;
+  }
+  if (!firstDivisor.has(key)) firstDivisor.set(key, divisor(ratio));
+  const pending = inflight.get(key);
+  if (pending) collecting.waits.add(pending);
+  else if (!collecting.labels.has(key)) collecting.labels.set(key, layoutOf(text, options, vectorize));
+  return false;
+};
 
 /**
  * Decodes the `vectorize_text` answer (format: `glyphs::encode`). Over the
@@ -132,55 +215,60 @@ function decode(raw, count) {
 }
 
 /**
- * Has the labels of a figure built by the backend; resolves once they are
- * ready (or have failed — Plotly then builds them itself). Returns the keys
- * this call asked for, to hand to `releasePlotlyText` after `newPlot`.
- * @param {unknown[]} data
- * @param {Record<string, any>} layout
- * @returns {Promise<string[]>}
+ * Asks the backend for collected labels; settles each one (mesh or Plotly).
+ * @param {Map<string, LabelRequest>} labels
+ * @returns {Promise<void>}
  */
-export async function prefillPlotlyText(data, layout) {
-  /** @type {TextRequest[]} */
-  const requests = [];
-  /** @type {string[]} */
-  const mine = [];
-  /** @type {Promise<void>[]} */
-  const waits = [];
-  for (const r of predictLabels(data, layout)) {
-    const key = keyOf(r.text, r);
-    const inflight = asked.get(key);
-    if (inflight) {
-      waits.push(inflight); // asked by another figure, or by this one (duplicate)
-      continue;
-    }
-    requests.push(r);
-    mine.push(key);
-  }
-  if (requests.length) {
-    const job = invoke("vectorize_text", { requests })
-      .then((buf) => {
-        decode(buf, requests.length).forEach((m, i) => {
-          if (m) ready.set(mine[i], m);
-        });
-      })
-      .catch((e) => {
-        console.warn("vectorize_text:", e);
-        for (const key of mine) asked.delete(key);
+function request(labels) {
+  const keys = [...labels.keys()];
+  const job = invoke("vectorize_text", { labels: [...labels.values()] })
+    .then((raw) => {
+      decode(raw, keys.length).forEach((m, i) => {
+        if (m) ready.set(keys[i], m);
+        else settled.add(keys[i]);
       });
-    for (const key of mine) asked.set(key, job);
-    waits.push(job);
-  }
-  await Promise.all(waits);
-  return mine;
+    })
+    .catch((e) => {
+      console.warn("vectorize_text:", e);
+      for (const key of keys) settled.add(key);
+    })
+    .finally(() => {
+      for (const key of keys) inflight.delete(key);
+    });
+  for (const key of keys) inflight.set(key, job);
+  return job;
 }
 
 /**
- * After `newPlot`: drops the meshes of this figure that Plotly did not take
- * (wrong prediction) and lets those labels be asked for again.
- * @param {string[]} keys
+ * `Plotly.newPlot` with the 3D text labels built by the backend (see the
+ * header comment).
+ * @param {Plotly} Plotly
+ * @param {HTMLElement} el
+ * @param {unknown[]} data
+ * @param {Record<string, unknown>} layout
+ * @param {Record<string, unknown>} config
  */
-export function releasePlotlyText(keys) {
-  for (const key of keys) {
-    if (ready.delete(key)) asked.delete(key);
+export async function newPlotWithText(Plotly, el, data, layout, config) {
+  const previous = gate;
+  /** @type {() => void} */
+  let open = () => {};
+  gate = new Promise((resolve) => (open = resolve));
+  await previous;
+  const visibility = el.style.visibility;
+  el.style.visibility = "hidden";
+  try {
+    const mine = (collecting = { labels: new Map(), waits: new Set() });
+    try {
+      await Plotly.newPlot(el, data, layout, config);
+    } finally {
+      collecting = null;
+      open();
+    }
+    if (mine.labels.size) mine.waits.add(request(mine.labels));
+    if (!mine.waits.size) return; // no label (or all already in Plotly's cache)
+    await Promise.all(mine.waits);
+    await Plotly.redraw(el);
+  } finally {
+    el.style.visibility = visibility;
   }
 }

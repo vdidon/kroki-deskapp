@@ -22,10 +22,16 @@ Validated on 2026-10-19: 588 meshes byte-for-byte identical to the original chai
 (full sequence, same font options as Plotly); 4 figures 9.3 → 3.6 s.
 
 4. **Hook for meshes built elsewhere** (module 9366, the per-(font, text) glyph cache of
-   gl-scatter3d): on a cache miss, `window.__kdVectorizeText(text, font)` is asked first;
-   if it returns `[triangles, outlines]`, the two vectorize-text calls are skipped. The
-   app fills it with meshes built from the font outlines in Rust (`src-tauri/src/glyphs.rs`,
-   `ui/js/plotlytext.js`); `null` keeps the chain above. Not identical output, by design.
+   gl-scatter3d): on a cache miss, `window.__kdVectorizeText(text, font, options,
+   vectorize, pixelRatio)` is asked first (the ratio the meshes are about to be divided
+   by). `[triangles, outlines]` skips the two vectorize-text calls;
+   `false` answers an empty label **without caching it** (the app collects the label and
+   redraws the figure once it has the mesh); `null` keeps the chain above. The app builds
+   the meshes from the font outlines in Rust (`src-tauri/src/glyphs/`,
+   `ui/js/plotlytext.js`). Not identical output, by design.
+5. **Layout without raster** (module 7718): a context carrying `__kdRecord` stops
+   vectorize-text right after its layout — the app runs Plotly's own layout of a label
+   (tags, sub/superscripts, line breaks) on a context that records the `fillText` calls.
 
 Re-run after every update of `plotly.min.js`:
     uv run scripts/patch_plotly.py
@@ -78,11 +84,25 @@ REPLACEMENTS = [
         "V.__kdDirty=[Math.min(V.width,tt+4*Se),Math.min(V.height,je+4*re),V.height,V.width];"
         "var Ue=l(G.getImageData(0,0,tt,je).data,[je,tt,4]);",
     ),
-    # 4. glyph cache miss: meshes supplied by the app first
+    # 4. glyph cache miss: meshes supplied by the app first, or an uncached empty label
     (
-        "m.triangles=!0;var b=s(c,m);m.triangles=!1;var p=s(c,m),k,M;",
-        'var kd=typeof __kdVectorizeText=="function"?__kdVectorizeText(c,f):null;'
+        (
+            "m.triangles=!0;var b=s(c,m);m.triangles=!1;var p=s(c,m),k,M;",
+            # previous versions of this replacement (3.31.0 development)
+            'var kd=typeof __kdVectorizeText=="function"?__kdVectorizeText(c,f):null;'
+            "m.triangles=!0;var b=kd?kd[0]:s(c,m);m.triangles=!1;var p=kd?kd[1]:s(c,m),k,M;",
+            'var kd=typeof __kdVectorizeText=="function"?__kdVectorizeText(c,f,m,s):null;'
+            "if(kd===!1)return[{cells:[],positions:[]},{edges:[],positions:[]},[[0,0],[0,0]]];"
+            "m.triangles=!0;var b=kd?kd[0]:s(c,m);m.triangles=!1;var p=kd?kd[1]:s(c,m),k,M;",
+        ),
+        'var kd=typeof __kdVectorizeText=="function"?__kdVectorizeText(c,f,m,s,h):null;'
+        "if(kd===!1)return[{cells:[],positions:[]},{edges:[],positions:[]},[[0,0],[0,0]]];"
         "m.triangles=!0;var b=kd?kd[0]:s(c,m);m.triangles=!1;var p=kd?kd[1]:s(c,m),k,M;",
+    ),
+    # 5. recording context: layout only
+    (
+        "var ae=g(G,Z,V,N,H,ie);return z(ae,j,N)",
+        "var ae=g(G,Z,V,N,H,ie);return Z.__kdRecord?null:z(ae,j,N)",
     ),
 ]
 
@@ -91,18 +111,21 @@ def main() -> None:
     # Raw bytes: do not let Python rewrite the vendor's line endings.
     text = TARGET.read_bytes().decode("utf-8")
     applied = 0
-    for old, new in REPLACEMENTS:
+    for olds, new in REPLACEMENTS:
         # Already applied. Not `old not in text`: some replacements keep
         # their pattern inside (prefix added in front of it).
         if text.count(new) == 1:
             continue
-        count = text.count(old)
-        if count != 1:
+        # Upstream pattern, or the output of an older version of this script.
+        olds = (olds,) if isinstance(olds, str) else olds
+        found = [old for old in olds if text.count(old) == 1]
+        if len(found) != 1:
+            counts = ", ".join(str(text.count(old)) for old in olds)
             raise SystemExit(
-                f"pattern found {count} times (expected: 1) — plotly.min.js has changed, "
-                f"patch to be re-examined:\n  {old[:100]}"
+                f"pattern found {counts} times (expected: 1) — plotly.min.js has changed, "
+                f"patch to be re-examined:\n  {olds[0][:100]}"
             )
-        text = text.replace(old, new)
+        text = text.replace(found[0], new)
         applied += 1
     if not applied:
         print(f"already patched: {TARGET}")

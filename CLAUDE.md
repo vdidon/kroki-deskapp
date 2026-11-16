@@ -719,8 +719,8 @@ source, options); a re-render therefore naturally retries errors.
   start-up and per-document `document/transform` timing); log a URL through
   `journal::redact_url`. Shown by the « Journal » dialog (`ui/js/journal.js`), opened
   from the Info dialog (everything) or a plugin card (filtered).
-- `glyphs.rs` — meshes of the Plotly 3D text labels from the font outlines
-  (command `vectorize_text`, see « Plotly » under Frontend). Pure Rust, no
+- `glyphs/` — meshes of the Plotly 3D text labels from the font outlines
+  (command `vectorize_text`, see « Plotly » under Frontend). No
   Tauri types: testable alone.
 - `state.rs` — `AppState`, `SettingsState`, etc. (settings persisted in
   `%APPDATA%\kroki-deskapp\settings.json`, next to `plugins\` and, like it,
@@ -991,21 +991,41 @@ source, options); a re-render therefore naturally retries errors.
   crossing, while the 8192×1024 canvas was repainted per label — 4 labelled `scatter3d`
   figures went 9.3 → 3.6 s, meshes byte-identical. **Re-run the script after updating
   `plotly.min.js`**: it is idempotent and fails if a pattern is no longer found exactly once.
-  **3D labels built in Rust** (3.32.0, `glyphs.rs` + `ui/js/plotlytext.js`): even patched,
-  vectorize-text cost ~10 ms per distinct label, on the main thread. The script also adds
-  a hook to gl-scatter3d's per-(font, text) glyph cache (module 9366):
-  `window.__kdVectorizeText(text, font)` is asked on a miss. Before `newPlot`,
-  `renderPlotly` predicts the labels (`text`, `textfont` → `layout.font` → Plotly's
-  default family) and gets them all from the `vectorize_text` command (binary answer,
-  `glyphs::encode`): face picked like Windows Chromium picks it from the CSS list
-  (fontdb, first installed family, `sans-serif` = Arial), shaped by rustybuzz, outlines
-  tessellated by lyon, normalized like vectorize-text (ink box centred, y down, 1/64).
-  Not bit-identical to the raster chain (exact outline vs. 1 px contour): validated
-  visually by A/B screenshots. **Anything not guaranteed is `null` → Plotly's own chain**:
-  unpredicted label (`texttemplate`, per-point fonts), markup, RTL, missing glyph, a face
-  the webview would synthesize or a variable font, generics other than `sans-serif`/`serif`,
-  and everything outside Windows (fontconfig aliases). A wrong prediction costs time,
-  never a wrong label; the markers' own glyph (`●`) is left to Plotly.
+  **3D labels built in Rust** (3.32.0, `src-tauri/src/glyphs/` + `ui/js/plotlytext.js`):
+  even patched, vectorize-text cost ~10 ms per distinct label, on the main thread. The
+  script also adds a hook to gl-scatter3d's per-(font, text) glyph cache (module 9366):
+  `window.__kdVectorizeText(text, font, options, vectorize, pixelRatio)` is asked on a
+  miss. **Nothing is predicted** (`newPlotWithText`): during `newPlot` the hook answers
+  `false` (empty label, not cached) and runs **Plotly's own layout** of the label on a
+  canvas context that records `fillText` instead of painting (patch 5 stops
+  vectorize-text after its layout) — tags, sub/superscripts, `<br>`, `texttemplate`,
+  per-point fonts come out exactly as Plotly lays them out, each run measured by the
+  webview (`measureText`). One `vectorize_text` call, then `Plotly.redraw` with the
+  figure hidden in between (cost ≈ the redraw, ~60–120 ms; the first `newPlot` without
+  meshes is faster). Two traps: the cache divides fresh meshes by the trace's pixel
+  ratio, 1 at the first `newPlot` but 2 at the redraw — the hook scales meshes back
+  (`firstDivisor`), Plotly's own chain included; and labels first seen outside a
+  collection (axis ticks after a zoom) answer `null`. Rust side: `css` (canvas font
+  shorthand), `fonts/` = **a reproduction of each webview's font engine from its
+  source**: `windows.rs` = Blink over Skia/DirectWrite (`FindFamilyName`, weight/stretch
+  suffixes, simulations stripped as Chromium's `SK_WIN_FONTMGR_NO_SIMULATIONS` does,
+  generics Times New Roman/Arial/**Consolas**, fallback = first family at normal style →
+  hardcoded per-block/per-script lists of `font_fallback_win.cc` → `MapCharacters`),
+  `linux.rs` = WebKitGTK over Skia's fontconfig manager (own FFI: the strong/weak family
+  test needs `FcPatternGetWithBinding`; standard font `sans-serif` tried after the CSS
+  list; fallback = `FcFontSort` + charset score; fontconfig's `embolden`/`matrix`),
+  `none.rs` elsewhere (macOS: everything to Plotly). `layout` = face per character,
+  bidi (LTR base), **word-by-word shaping** (both engines never kern across a space),
+  rustybuzz with cached plans; two layouts per run, exact (Blink) and whole-pixel glyph
+  advances + fractional kerning (WebKitGTK without subpixel positioning) — the one the
+  webview measured wins. `geometry` = outlines, Skia fake bold (stroke size/32 at ≥36 px,
+  i_overlay offset), skew (1/4, or fontconfig's 0.2), lyon tessellation, vectorize-text
+  normalization. **The check**: a run whose advance (±0.1 px) or ink box differs from
+  the webview's `measureText` sends the whole label to Plotly's chain (WebKit reports
+  overflow, not ink, horizontally: left floored at 0, right = advance); so do color
+  emoji and small caps. Measured: 12 350/12 350 runs on WebView2 over 19 fonts/styles,
+  all report labels on WebKitGTK 2.50 (Docker, Xvfb) — advance 0.000 px. The journal
+  logs one line per figure (built / measured differently, with examples).
 - `ui/renderer/` — page of the hidden render webview and its vendored engines.
 - Vendors (`ui/vendor/`, `ui/renderer/vendor/`) are pre-built bundles
   committed to the repo. `vendor/dbml.js` is an esbuild bundle of `@softwaretechnik/dbml-renderer`

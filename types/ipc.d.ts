@@ -26,13 +26,22 @@ export interface TabsPayload {
   active: number | null;
 }
 
-/** `glyphs::TextRequest`: a Plotly 3D label and the font fields of its cache key. */
-export interface TextRequest {
+/** `glyphs::RunRequest`: one `fillText` of Plotly's layout of a 3D label. */
+export interface RunRequest {
   text: string;
-  family: string;
-  weight: string;
-  style: string;
-  variant: string;
+  /** Canvas `font`, as serialized by the webview. */
+  font: string;
+  /** Run origin on the canvas (alphabetic baseline, y down). */
+  x: number;
+  y: number;
+  /** The webview's `measureText`: advance width and ink box. */
+  width: number;
+  ink: [left: number, right: number, ascent: number, descent: number];
+}
+
+/** `glyphs::LabelRequest`: a Plotly 3D label, as the runs of its layout. */
+export interface LabelRequest {
+  runs: RunRequest[];
 }
 
 /** `commands::DocPayload`. */
@@ -231,7 +240,7 @@ export interface Commands {
    * Binary `tauri::ipc::Response`: meshes in the `glyphs::encode` format —
    * `ArrayBuffer` over the custom-protocol IPC, byte array over `postMessage`.
    */
-  vectorize_text: { args: { requests: TextRequest[] }; ret: ArrayBuffer | number[] };
+  vectorize_text: { args: { labels: LabelRequest[] }; ret: ArrayBuffer | number[] };
   export_html: { args: { suggestedName: string; html: string }; ret: boolean };
   save_session: { args: NoArgs; ret: boolean };
   // plugins.rs

@@ -143,6 +143,7 @@ export interface Plotly {
     config?: Record<string, unknown>,
   ): Promise<PlotlyHTMLElement>;
   relayout(el: HTMLElement, update: Record<string, unknown>): Promise<PlotlyHTMLElement>;
+  redraw(el: HTMLElement): Promise<PlotlyHTMLElement>;
 }
 
 /** Font object of the glyph cache of gl-scatter3d (module 9366 of the bundle). */
@@ -159,13 +160,27 @@ export type PlotlyGlyphMeshes = [
   { edges: number[][]; positions: number[][] },
 ];
 
+/**
+ * vectorize-text (module 4359 of the bundle), handed to the hook: with a
+ * `context` carrying `__kdRecord` it stops after the layout (patch 5).
+ */
+export type VectorizeText = (text: string, options: Record<string, unknown>) => unknown;
+
 declare global {
   interface Window {
     /**
-     * Hook added by `scripts/patch_plotly.py`, asked on a glyph cache miss;
+     * Hook added by `scripts/patch_plotly.py`, asked on a glyph cache miss:
+     * meshes, `false` = empty label not cached (collected, redrawn later),
      * `null` = Plotly vectorizes the text itself (plotlytext.js).
      */
-    __kdVectorizeText?: (text: string, font: PlotlyGlyphFont) => PlotlyGlyphMeshes | null;
+    __kdVectorizeText?: (
+      text: string,
+      font: PlotlyGlyphFont,
+      options: Record<string, unknown>,
+      vectorize: VectorizeText,
+      /** Pixel ratio the cache divides the meshes by (none if 1). */
+      pixelRatio?: number,
+    ) => PlotlyGlyphMeshes | false | null;
     markdownit(options?: MarkdownItOptions): MarkdownIt;
     hljs: Hljs;
     DOMPurify: DOMPurify;

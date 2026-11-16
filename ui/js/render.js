@@ -12,7 +12,7 @@ import {
   pluginHighlight,
 } from "./plugins.js";
 import { paintSource } from "./sourcehl.js";
-import { prefillPlotlyText, releasePlotlyText } from "./plotlytext.js";
+import { newPlotWithText } from "./plotlytext.js";
 
 /** @typedef {import("../../types/ipc").Anchor} Anchor */
 /** @typedef {import("../../types/vendor").MarkdownItStateBlock} MarkdownItStateBlock */
@@ -420,14 +420,10 @@ async function renderPlotly(el, raw) {
     }
   }
   const config = { displaylogo: false, ...(fig.config || {}), responsive: true };
-  // 3D text labels built in Rust meanwhile (see plotlytext.js).
-  const [Plotly, seeded] = await Promise.all([ensurePlotly(), prefillPlotlyText(data, layout)]);
+  const Plotly = await ensurePlotly();
   el.replaceChildren(); // removes the « Rendu plotly… » placeholder before Plotly takes over
-  try {
-    await Plotly.newPlot(el, data, layout, config);
-  } finally {
-    releasePlotlyText(seeded);
-  }
+  // 3D text labels built in Rust (see plotlytext.js).
+  await newPlotWithText(Plotly, el, data, layout, config);
   // Base aspect ratio: under page zoom, main.js resizes the figure via
   // relayout(width, height) to stay 1:1 (hit-testing) without using Plots.resize,
   // which collapses the height of a container with no explicit CSS height.

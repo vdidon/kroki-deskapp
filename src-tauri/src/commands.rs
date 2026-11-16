@@ -540,24 +540,20 @@ pub fn read_data_file(base_dir: String, rel: String) -> Result<String, String> {
 }
 
 /// Meshes of the Plotly 3D text labels of a figure, built from the font
-/// outlines (see `glyphs.rs`): binary answer (`ArrayBuffer` on the JS side,
-/// format in `glyphs::encode`), seeded into Plotly's cache by
-/// `ui/js/plotlytext.js`. Off the main thread: CPU work, ~0.15 ms per label.
+/// outlines (see `glyphs/mod.rs`): binary answer (`ArrayBuffer` on the JS side,
+/// format in `glyphs::encode`), handed to Plotly's cache by
+/// `ui/js/plotlytext.js`. Off the main thread: CPU work.
 #[tauri::command]
-pub async fn vectorize_text(requests: Vec<glyphs::TextRequest>) -> tauri::ipc::Response {
+pub async fn vectorize_text(labels: Vec<glyphs::LabelRequest>) -> tauri::ipc::Response {
     let bytes = tauri::async_runtime::spawn_blocking(move || {
         let t0 = std::time::Instant::now();
-        let meshes = glyphs::vectorize(&requests);
-        let done = meshes.iter().filter(|m| m.is_some()).count();
-        journal::info(
-            "plotly",
-            format!(
-                "3D text labels: {done}/{} vectorized in {} ms, {} left to Plotly",
-                requests.len(),
-                t0.elapsed().as_millis(),
-                requests.len() - done
-            ),
-        );
+        let (meshes, report) = glyphs::vectorize(&labels);
+        let summary = report.summary(labels.len(), t0.elapsed().as_millis());
+        if report.mismatched > 0 {
+            journal::warn("plotly", summary);
+        } else {
+            journal::info("plotly", summary);
+        }
         glyphs::encode(&meshes)
     })
     .await
