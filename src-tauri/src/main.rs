@@ -121,6 +121,7 @@ fn main() {
             commands::get_window_state,
             commands::read_document,
             commands::git_changes,
+            commands::get_plotly_engine,
             commands::render_diagram,
             commands::renderer_ready,
             commands::render_job_done,

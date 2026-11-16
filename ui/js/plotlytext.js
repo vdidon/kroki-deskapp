@@ -21,8 +21,14 @@
 // The figure stays hidden between 1 and 3 (labels missing, ~100 ms).
 // Outside a collection (axis ticks after a zoom, a label first seen during a
 // later interaction), the hook answers `null`: Plotly's chain, synchronous.
+//
+// Experimental, only with the Rust Plotly engine (`plotlyengine.js`, "js" by
+// default): with "js", `newPlotWithText` is a plain `Plotly.newPlot` — no
+// collection, no redraw, every label by Plotly's own (patched, byte-identical)
+// chain. Labels Plotly already cached keep their mesh when the setting changes.
 
 import { invoke } from "./app.js";
+import { getPlotlyEngine } from "./plotlyengine.js";
 
 /** @typedef {import("../../types/vendor").Plotly} Plotly */
 /** @typedef {import("../../types/vendor").PlotlyGlyphFont} PlotlyGlyphFont */
@@ -249,6 +255,10 @@ function request(labels) {
  * @param {Record<string, unknown>} config
  */
 export async function newPlotWithText(Plotly, el, data, layout, config) {
+  if ((await getPlotlyEngine()) !== "rust") {
+    await Plotly.newPlot(el, data, layout, config);
+    return;
+  }
   const previous = gate;
   /** @type {() => void} */
   let open = () => {};

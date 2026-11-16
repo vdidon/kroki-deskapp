@@ -8,19 +8,22 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
 ## [3.32.0] — 2026-11-16
 
 ### Changed
-- **3D Plotly figures with text labels open several times faster, on
-  Windows and Linux**: the labels of a `scatter3d` are now built from the
-  font outlines by the application (well under a millisecond per label)
-  instead of being traced from a canvas image in the window (about 10 ms
-  each, with the window frozen). On a report with five figures and 640
-  labels, the window is no longer frozen for about 8 seconds; it opens in
-  about 5 seconds instead of about 12. The text is the same, in the same
-  font, laid out by Plotly's own rules, and slightly smoother. Everything
-  is covered: markup (`<b>`, `<i>`, `<sup>`, `<sub>`, `<br>`),
-  `texttemplate`, right-to-left and mixed scripts, characters taken from
-  another font, synthetic bold and italic, variable fonts. Every label is
-  checked against the window's own measurement of the text; one that
-  differs, a color emoji or small capitals are drawn by Plotly, as before.
+- **Experimental Rust engine for Plotly** (Settings → « Plotly engine »,
+  JS ⟷ ⚡ Rust, JS by default): the parts of Plotly's work the application
+  takes over run in Rust. First of them, the 3D text labels: the text
+  labels of a `scatter3d` are built from the font outlines, on Windows and
+  Linux (well under a millisecond per label), instead of being traced from
+  a canvas image in the window (about 10 ms each, with the window frozen):
+  on a report with five figures and 640 labels, the window is no longer
+  frozen for about 8 seconds. The text is the same, in the same font, laid
+  out by Plotly's own rules, and slightly smoother. Everything is covered:
+  markup (`<b>`, `<i>`, `<sup>`, `<sub>`, `<br>`), `texttemplate`,
+  right-to-left and mixed scripts, characters taken from another font,
+  synthetic bold and italic, variable fonts. Every label is checked against
+  the window's own measurement of the text; one that differs, a color
+  emoji or small capitals are drawn by Plotly. The setting applies to what
+  is not yet drawn in the window. With JS (default), Plotly does all the
+  work itself, as before.
 
 ## [3.31.0] — 2026-11-16
 

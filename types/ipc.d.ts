@@ -54,6 +54,9 @@ export interface DocPayload {
 }
 
 /** `state::SettingsData` (persisted in settings.json). */
+/** `SettingsData::plotly_engine`: where Plotly's work runs. */
+export type PlotlyEngine = "js" | "rust";
+
 export interface SettingsData {
   external_url: string;
   server_enabled: boolean;
@@ -66,6 +69,8 @@ export interface SettingsData {
   update_check: boolean;
   update_checked_at: number;
   git_marks: boolean;
+  /** `"rust"` = experimental, `"js"` by default. */
+  plotly_engine: PlotlyEngine;
 }
 
 /**
@@ -229,12 +234,14 @@ export interface Commands {
       icons: Record<string, boolean>;
       updateCheck: boolean;
       gitMarks: boolean;
+      plotlyEngine: PlotlyEngine;
     };
     ret: void;
   };
   open_link: { args: { baseDir: string; href: string }; ret: void };
   /** `null` = no marks (setting off, outside a repository, ignored file…). */
   git_changes: { args: { docId: number }; ret: GitChanges | null };
+  get_plotly_engine: { args: NoArgs; ret: PlotlyEngine };
   read_data_file: { args: { baseDir: string; rel: string }; ret: string };
   /**
    * Binary `tauri::ipc::Response`: meshes in the `glyphs::encode` format —
@@ -275,6 +282,7 @@ export interface Events {
   "locale-changed": Broadcast & { locale: string };
   "icons-changed": Broadcast & { icons: Record<string, boolean> };
   "git-marks-changed": Broadcast & { enabled: boolean };
+  "plotly-engine-changed": Broadcast & { engine: PlotlyEngine };
   /** `index` or `HEAD` of a watched repository rewritten (commit, reset…). */
   "git-changed": null;
   "plugins-changed": PluginInfo[];

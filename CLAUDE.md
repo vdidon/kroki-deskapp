@@ -991,7 +991,16 @@ source, options); a re-render therefore naturally retries errors.
   crossing, while the 8192×1024 canvas was repainted per label — 4 labelled `scatter3d`
   figures went 9.3 → 3.6 s, meshes byte-identical. **Re-run the script after updating
   `plotly.min.js`**: it is idempotent and fails if a pattern is no longer found exactly once.
-  **3D labels built in Rust** (3.32.0, `src-tauri/src/glyphs/` + `ui/js/plotlytext.js`):
+  **3D labels built in Rust** (3.32.0, `src-tauri/src/glyphs/` + `ui/js/plotlytext.js`),
+  **experimental, behind the Plotly engine setting** (`SettingsData::plotly_engine`,
+  `"js"` by default / `"rust"`; a string so that a later `"auto"` needs no migration,
+  unknown values read as `"js"`): the setting names the engine, not this feature — the
+  long-term goal is to move as much of Plotly's work as possible to Rust, and each part
+  moved asks `getPlotlyEngine()` (`ui/js/plotlyengine.js`: read by `get_plotly_engine` at
+  the first figure, updated by the dialog and the `plotly-engine-changed` event) instead
+  of adding a setting. With `"js"`: plain `Plotly.newPlot`, Plotly's patched JS chain for
+  every label; a change only affects labels not yet in Plotly's page-lifetime glyph cache
+  — accepted limit:
   even patched, vectorize-text cost ~10 ms per distinct label, on the main thread. The
   script also adds a hook to gl-scatter3d's per-(font, text) glyph cache (module 9366):
   `window.__kdVectorizeText(text, font, options, vectorize, pixelRatio)` is asked on a

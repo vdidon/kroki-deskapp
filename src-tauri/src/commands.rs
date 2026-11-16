@@ -402,6 +402,21 @@ pub fn get_icons(settings: State<SettingsState>) -> BTreeMap<String, bool> {
     settings.0.lock().unwrap().icons.clone()
 }
 
+/// Plotly engine (`"js"` / `"rust"`, setting): read by `plotlyengine.js` at
+/// the first figure, without the cost of `get_settings`.
+#[tauri::command]
+pub fn get_plotly_engine(settings: State<SettingsState>) -> String {
+    known_plotly_engine(&settings.0.lock().unwrap().plotly_engine).to_string()
+}
+
+/// Known engine names; anything else (older or newer settings file) is `"js"`.
+fn known_plotly_engine(value: &str) -> &'static str {
+    match value {
+        "rust" => "rust",
+        _ => "js",
+    }
+}
+
 // IPC boundary: the flat argument list is the natural shape of a Tauri
 // command (grouping them would only add a transport struct).
 #[allow(clippy::too_many_arguments)]
@@ -418,6 +433,7 @@ pub fn set_settings(
     icons: BTreeMap<String, bool>,
     update_check: bool,
     git_marks: bool,
+    plotly_engine: String,
 ) -> Result<(), String> {
     let url = external_url.trim().trim_end_matches('/').to_string();
     if !url.is_empty() && !url.starts_with("http://") && !url.starts_with("https://") {
@@ -440,9 +456,12 @@ pub fn set_settings(
     let previous_locale = i18n::current();
     let locale = i18n::set_language(&language);
     let git_marks_changed;
+    let plotly_engine = known_plotly_engine(&plotly_engine).to_string();
+    let plotly_engine_changed;
     {
         let mut s = settings.0.lock().unwrap();
         git_marks_changed = s.git_marks != git_marks;
+        plotly_engine_changed = s.plotly_engine != plotly_engine;
         // Not exposed in the Settings (« Réglages ») dialog: preserved as is (fed by
         // plugins::install_plugin / uninstall_plugin and updates::check_update).
         let removed_plugins = std::mem::take(&mut s.removed_plugins);
@@ -458,6 +477,7 @@ pub fn set_settings(
             update_check,
             update_checked_at,
             git_marks,
+            plotly_engine: plotly_engine.clone(),
         };
     }
     save_settings(&app);
@@ -488,6 +508,12 @@ pub fn set_settings(
         let _ = app.emit(
             "git-marks-changed",
             json!({ "enabled": git_marks, "from": window.label() }),
+        );
+    }
+    if plotly_engine_changed {
+        let _ = app.emit(
+            "plotly-engine-changed",
+            json!({ "engine": plotly_engine, "from": window.label() }),
         );
     }
     Ok(())

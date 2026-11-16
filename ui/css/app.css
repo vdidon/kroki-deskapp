@@ -1494,6 +1494,65 @@ div.settings-indent {
   flex: 1;
 }
 
+/* JS ⟷ Rust switch (Plotly 3D labels): the two sides are buttons that pick
+   their side; the active one is emphasized. */
+.settings-switch-title {
+  font-weight: 600;
+  font-size: 13px;
+  margin-right: auto;
+}
+
+.settings-switch-side {
+  border: none;
+  background: none;
+  padding: 2px 4px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+.settings-switch-side.active {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+#settings-dialog input[type="checkbox"].settings-switch {
+  appearance: none;
+  width: 34px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--fg-muted);
+  position: relative;
+  cursor: pointer;
+  flex: none;
+  transition: background 0.15s;
+}
+
+#settings-dialog input[type="checkbox"].settings-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--bg, #fff);
+  transition: transform 0.15s;
+}
+
+#settings-dialog input[type="checkbox"].settings-switch:checked {
+  background: var(--accent);
+}
+
+#settings-dialog input[type="checkbox"].settings-switch:checked::after {
+  transform: translateX(16px);
+}
+
 .settings-inline-label {
   margin: 0 !important;
   font-weight: 400 !important;
