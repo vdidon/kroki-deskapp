@@ -1342,7 +1342,7 @@ JavaScript packages (vendored bundles and their dependencies) (645)
   zustand 4.5.7 — MIT
       https://github.com/pmndrs/zustand
 
-Rust crates (549)
+Rust crates (567)
 -----------------
   adler2 2.0.1 — 0BSD OR MIT OR Apache-2.0
       https://github.com/oyvindln/adler2
@@ -1454,6 +1454,8 @@ Rust crates (549)
       https://github.com/RustCrypto/formats
   cookie 0.18.1 — MIT OR Apache-2.0
       https://github.com/SergioBenitez/cookie-rs
+  core_maths 0.1.1 — MIT
+      https://github.com/robertbastian/core_maths
   cpufeatures 0.2.17 — MIT OR Apache-2.0
       https://github.com/RustCrypto/utils
   cpufeatures 0.3.0 — MIT OR Apache-2.0
@@ -1556,6 +1558,8 @@ Rust crates (549)
       https://github.com/dtolnay/erased-serde
   errno 0.3.14 — MIT OR Apache-2.0
       https://github.com/lambda-fairy/rust-errno
+  euclid 0.22.14 — MIT OR Apache-2.0
+      https://github.com/servo/euclid
   event-listener 5.4.1 — Apache-2.0 OR MIT
       https://github.com/smol-rs/event-listener
   event-listener-strategy 0.5.4 — Apache-2.0 OR MIT
@@ -1572,6 +1576,8 @@ Rust crates (549)
       https://github.com/alexcrichton/filetime
   flate2 1.1.9 — MIT OR Apache-2.0
       https://github.com/rust-lang/flate2-rs
+  float_next_after 1.0.0 — MIT
+      https://gitlab.com/bronsonbdevost/next_afterf
   fnv 1.0.7 — Apache-2.0 / MIT
       https://github.com/servo/rust-fnv
   foldhash 0.1.5 — Zlib
@@ -1778,6 +1784,16 @@ Rust crates (549)
       https://github.com/rustls/hyper-rustls
   hyper-util 0.1.20 — MIT
       https://github.com/hyperium/hyper-util
+  i_float 5.0.0 — MIT
+      https://github.com/iShape-Rust/iFloat
+  i_key_sort 0.12.0 — MIT
+      https://github.com/iShape-Rust/iKeySort
+  i_overlay 9.2.0 — MIT OR Apache-2.0
+      https://github.com/iShape-Rust/iOverlay
+  i_shape 5.0.0 — MIT
+      https://github.com/iShape-Rust/i_shape
+  i_tree 0.20.0 — MIT
+      https://github.com/iShape-Rust/iTree
   iana-time-zone 0.1.65 — MIT OR Apache-2.0
       https://github.com/strawlab/iana-time-zone
   ico 0.5.0 — MIT
@@ -1872,6 +1888,12 @@ Rust crates (549)
       https://github.com/fitzgen/longest-increasing-subsequence
   lru-slab 0.1.2 — MIT OR Apache-2.0 OR Zlib
       https://github.com/Ralith/lru-slab
+  lyon_geom 1.0.20 — MIT OR Apache-2.0
+      https://github.com/nical/lyon
+  lyon_path 1.0.19 — MIT OR Apache-2.0
+      https://github.com/nical/lyon
+  lyon_tessellation 1.0.23 — MIT OR Apache-2.0
+      https://github.com/nical/lyon
   lzma-rust2 0.16.5 — Apache-2.0
       https://github.com/hasenbanck/lzma-rust2/
   markup5ever 0.38.0 — MIT OR Apache-2.0
@@ -2062,6 +2084,8 @@ Rust crates (549)
       https://github.com/rustls/webpki
   rustversion 1.0.22 — MIT OR Apache-2.0
       https://github.com/dtolnay/rustversion
+  rustybuzz 0.20.1 — MIT
+      https://github.com/harfbuzz/rustybuzz
   safe_arch 0.7.4 — Zlib OR Apache-2.0 OR MIT
       https://github.com/Lokathor/safe_arch
   same-file 1.0.6 — Unlicense/MIT
@@ -2256,6 +2280,8 @@ Rust crates (549)
       https://github.com/tauri-apps/tray-icon
   try-lock 0.2.5 — MIT
       https://github.com/seanmonstar/try-lock
+  ttf-parser 0.25.1 — MIT OR Apache-2.0
+      https://github.com/harfbuzz/ttf-parser
   typed-path 0.12.3 — MIT OR Apache-2.0
       https://github.com/chipsenkbeil/typed-path
   typeid 1.0.3 — MIT OR Apache-2.0
@@ -2272,12 +2298,22 @@ Rust crates (549)
       https://github.com/open-i18n/rust-unic/
   unic-ucd-version 0.9.0 — MIT/Apache-2.0
       https://github.com/open-i18n/rust-unic/
+  unicode-bidi 0.3.18 — MIT OR Apache-2.0
+      https://github.com/servo/unicode-bidi
+  unicode-bidi-mirroring 0.4.0 — MIT/Apache-2.0
+      https://github.com/RazrFalcon/unicode-bidi-mirroring
   unicode-bom 2.0.3 — Apache-2.0
       https://gitlab.com/philbooth/unicode-bom
+  unicode-ccc 0.4.0 — MIT/Apache-2.0
+      https://github.com/RazrFalcon/unicode-ccc
   unicode-ident 1.0.24 — (MIT OR Apache-2.0) AND Unicode-3.0
       https://github.com/dtolnay/unicode-ident
   unicode-normalization 0.1.26 — (MIT OR Apache-2.0) AND Unicode-3.0
       https://github.com/unicode-rs/unicode-normalization
+  unicode-properties 0.1.5 — (MIT OR Apache-2.0) AND Unicode-3.0
+      https://github.com/unicode-rs/unicode-properties
+  unicode-script 0.5.9 — MIT OR Apache-2.0
+      https://github.com/unicode-rs/unicode-script
   unicode-segmentation 1.13.3 — MIT OR Apache-2.0
       https://github.com/unicode-rs/unicode-segmentation
   unicode-width 0.1.14 — MIT OR Apache-2.0
@@ -17335,7 +17371,33 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[398] Applies to: cpufeatures 0.2.17, cpufeatures 0.3.0
+[398] Applies to: core_maths 0.1.1
+-------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2024 Robert Bastian
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+[399] Applies to: cpufeatures 0.2.17, cpufeatures 0.3.0
 -------------------------------------------------------------------------------
 
 Copyright (c) 2020-2025 The RustCrypto Project Developers
@@ -17365,7 +17427,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[399] Applies to: crc32fast 1.5.0
+[400] Applies to: crc32fast 1.5.0
 -------------------------------------------------------------------------------
 
 MIT License
@@ -17391,7 +17453,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[400] Applies to: crossbeam-channel 0.5.15, crossbeam-deque 0.8.8, crossbeam-epoch 0.9.21, crossbeam-utils 0.8.21
+[401] Applies to: crossbeam-channel 0.5.15, crossbeam-deque 0.8.8, crossbeam-epoch 0.9.21, crossbeam-utils 0.8.21
 -------------------------------------------------------------------------------
 
 The MIT License (MIT)
@@ -17423,7 +17485,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[401] Applies to: crypto-common 0.1.7
+[402] Applies to: crypto-common 0.1.7
 -------------------------------------------------------------------------------
 
 Copyright (c) 2021 RustCrypto Developers
@@ -17453,7 +17515,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[402] Applies to: crypto-common 0.2.2
+[403] Applies to: crypto-common 0.2.2
 -------------------------------------------------------------------------------
 
 Copyright (c) 2021-2026 RustCrypto Developers
@@ -17483,7 +17545,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[403] Applies to: cssparser 0.36.0, cssparser-macros 0.6.1, dtoa-short 0.3.5
+[404] Applies to: cssparser 0.36.0, cssparser-macros 0.6.1, dtoa-short 0.3.5
 -------------------------------------------------------------------------------
 
 Mozilla Public License Version 2.0
@@ -17861,7 +17923,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 
 -------------------------------------------------------------------------------
-[404] Applies to: darling 0.23.0, darling_core 0.23.0, darling_macro 0.23.0
+[405] Applies to: darling 0.23.0, darling_core 0.23.0, darling_macro 0.23.0
 -------------------------------------------------------------------------------
 
 MIT License
@@ -17887,7 +17949,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[405] Applies to: dbus 0.9.11, libdbus-sys 0.2.7
+[406] Applies to: dbus 0.9.11, libdbus-sys 0.2.7
 -------------------------------------------------------------------------------
 
 Copyright (c) 2014-2018 David Henningsson <diwic@ubuntu.com> and other contributors
@@ -17911,7 +17973,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[406] Applies to: deflate64 0.1.12
+[407] Applies to: deflate64 0.1.12
 -------------------------------------------------------------------------------
 
 The MIT License (MIT)
@@ -17940,7 +18002,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[407] Applies to: defmt 0.3.101
+[408] Applies to: defmt 0.3.101
 -------------------------------------------------------------------------------
 
 Copyright (c) The Knurling-rs developers
@@ -17964,7 +18026,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[408] Applies to: defmt 1.2.0, defmt-macros 1.2.0, defmt-parser 1.1.0
+[409] Applies to: defmt 1.2.0, defmt-macros 1.2.0, defmt-parser 1.1.0
 -------------------------------------------------------------------------------
 
 Copyright (c) Ferrous Systems
@@ -17994,7 +18056,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[409] Applies to: deranged 0.5.8
+[410] Applies to: deranged 0.5.8
 -------------------------------------------------------------------------------
 
 Copyright (c) 2024 Jacob Pratt et al.
@@ -18018,7 +18080,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[410] Applies to: derive-where 1.6.1
+[411] Applies to: derive-where 1.6.1
 -------------------------------------------------------------------------------
 
 MIT License
@@ -18044,7 +18106,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[411] Applies to: derive_more 2.1.1, derive_more-impl 2.1.1
+[412] Applies to: derive_more 2.1.1, derive_more-impl 2.1.1
 -------------------------------------------------------------------------------
 
 The MIT License (MIT)
@@ -18070,7 +18132,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[412] Applies to: digest 0.10.7
+[413] Applies to: digest 0.10.7
 -------------------------------------------------------------------------------
 
 Copyright (c) 2017 Artyom Pavlov
@@ -18100,7 +18162,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[413] Applies to: digest 0.11.3
+[414] Applies to: digest 0.11.3
 -------------------------------------------------------------------------------
 
 Copyright (c) 2017-2025 RustCrypto Developers
@@ -18131,7 +18193,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[414] Applies to: dirs 6.0.0, dirs-sys 0.5.0
+[415] Applies to: dirs 6.0.0, dirs-sys 0.5.0
 -------------------------------------------------------------------------------
 
 Copyright (c) 2018-2019 dirs-rs contributors
@@ -18155,7 +18217,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[415] Applies to: dlopen2 0.8.2
+[416] Applies to: dlopen2 0.8.2
 -------------------------------------------------------------------------------
 
 Copyright (c) Szymon Wieloch, Ahmed Masud, OpenByte
@@ -18179,7 +18241,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[416] Applies to: dlopen2_derive 0.4.3
+[417] Applies to: dlopen2_derive 0.4.3
 -------------------------------------------------------------------------------
 
 Copyright (c) Szymon Wieloch, OpenByte
@@ -18203,7 +18265,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[417] Applies to: doc-comment 0.3.4
+[418] Applies to: doc-comment 0.3.4
 -------------------------------------------------------------------------------
 
 MIT License
@@ -18229,7 +18291,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[418] Applies to: dom_query 0.27.0
+[419] Applies to: dom_query 0.27.0
 -------------------------------------------------------------------------------
 
 MIT License
@@ -18261,7 +18323,7 @@ derived from the "nipper" project (https://github.com/importcjj/nipper),
 developed by Chen Jiaju, licensed under the MIT License and the Apache License 2.0 (dual licensed).
 
 -------------------------------------------------------------------------------
-[419] Applies to: downcast-rs 1.2.1
+[420] Applies to: downcast-rs 1.2.1
 -------------------------------------------------------------------------------
 
 Copyright (c) 2020 Ashish Myles and contributors
@@ -18291,7 +18353,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[420] Applies to: dpi 0.1.2
+[421] Applies to: dpi 0.1.2
 -------------------------------------------------------------------------------
 
 rust-lang/libm as a whole is available for use under the MIT license:
@@ -18347,7 +18409,7 @@ have been licensed under extremely permissive terms.
 ------------------------------------------------------------------------------
 
 -------------------------------------------------------------------------------
-[421] Applies to: dunce 1.0.5
+[422] Applies to: dunce 1.0.5
 -------------------------------------------------------------------------------
 
 Copyright (c) Kornel
@@ -18427,7 +18489,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 -------------------------------------------------------------------------------
-[422] Applies to: either 1.16.0, itertools 0.11.0, rawpointer 0.2.1, serde_with 3.21.0, serde_with_macros 3.21.0
+[423] Applies to: either 1.16.0, itertools 0.11.0, rawpointer 0.2.1, serde_with 3.21.0, serde_with_macros 3.21.0
 -------------------------------------------------------------------------------
 
 Copyright (c) 2015
@@ -18457,7 +18519,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[423] Applies to: encoding_rs 0.8.35, utf8_iter 1.0.4
+[424] Applies to: encoding_rs 0.8.35, utf8_iter 1.0.4
 -------------------------------------------------------------------------------
 
 Copyright Mozilla Foundation
@@ -18487,7 +18549,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[424] Applies to: encoding_rs 0.8.35
+[425] Applies to: encoding_rs 0.8.35
 -------------------------------------------------------------------------------
 
 Copyright © WHATWG (Apple, Google, Mozilla, Microsoft).
@@ -18518,7 +18580,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 -------------------------------------------------------------------------------
-[425] Applies to: enumflags2 0.7.12
+[426] Applies to: enumflags2 0.7.12
 -------------------------------------------------------------------------------
 
 Copyright (c) 2017-2023 Maik Klein, Maja Kądziołka
@@ -18548,7 +18610,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[426] Applies to: enumflags2_derive 0.7.12
+[427] Applies to: enumflags2_derive 0.7.12
 -------------------------------------------------------------------------------
 
 Copyright (c) 2017 Maik Klein
@@ -18578,7 +18640,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[427] Applies to: equivalent 1.0.2
+[428] Applies to: equivalent 1.0.2
 -------------------------------------------------------------------------------
 
 Copyright (c) 2016--2023
@@ -18608,7 +18670,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[428] Applies to: errno 0.3.14
+[429] Applies to: errno 0.3.14
 -------------------------------------------------------------------------------
 
 Copyright (c) 2014 Chris Wong
@@ -18638,7 +18700,37 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[429] Applies to: faster-hex 0.10.1
+[430] Applies to: euclid 0.22.14, string_cache 0.9.0
+-------------------------------------------------------------------------------
+
+Copyright (c) 2012-2013 Mozilla Foundation
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+-------------------------------------------------------------------------------
+[431] Applies to: faster-hex 0.10.1
 -------------------------------------------------------------------------------
 
 MIT License
@@ -18664,7 +18756,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[430] Applies to: fdeflate 0.3.7, ident_case 1.0.1
+[432] Applies to: fdeflate 0.3.7, ident_case 1.0.1
 -------------------------------------------------------------------------------
 
 MIT License
@@ -18694,7 +18786,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[431] Applies to: field-offset 0.3.6
+[433] Applies to: field-offset 0.3.6
 -------------------------------------------------------------------------------
 
 MIT License
@@ -18720,7 +18812,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[432] Applies to: flate2 1.1.9
+[434] Applies to: flate2 1.1.9
 -------------------------------------------------------------------------------
 
 Copyright (c) 2014-2026 Alex Crichton
@@ -18750,7 +18842,35 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[433] Applies to: fnv 1.0.7
+[435] Applies to: float_next_after 1.0.0
+-------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2020 Scripta Qumranica Electronica
+
+Created by Bronson Brown-deVost
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+[436] Applies to: fnv 1.0.7
 -------------------------------------------------------------------------------
 
 Copyright (c) 2017 Contributors
@@ -18780,7 +18900,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[434] Applies to: foldhash 0.1.5, foldhash 0.2.0
+[437] Applies to: foldhash 0.1.5, foldhash 0.2.0
 -------------------------------------------------------------------------------
 
 Copyright (c) 2024 Orson Peters
@@ -18804,7 +18924,7 @@ the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 
 -------------------------------------------------------------------------------
-[435] Applies to: form_urlencoded 1.2.2
+[438] Applies to: form_urlencoded 1.2.2
 -------------------------------------------------------------------------------
 
 Copyright (c) 2013-2016 The rust-url developers
@@ -18834,7 +18954,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[436] Applies to: futures 0.3.30, futures-channel 0.3.32, futures-core 0.3.32, futures-executor 0.3.32, futures-io 0.3.32, futures-macro 0.3.32, futures-sink 0.3.32, futures-task 0.3.32, futures-util 0.3.32
+[439] Applies to: futures 0.3.30, futures-channel 0.3.32, futures-core 0.3.32, futures-executor 0.3.32, futures-io 0.3.32, futures-macro 0.3.32, futures-sink 0.3.32, futures-task 0.3.32, futures-util 0.3.32
 -------------------------------------------------------------------------------
 
 Copyright (c) 2016 Alex Crichton
@@ -18865,7 +18985,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[437] Applies to: generic-array 0.14.7
+[440] Applies to: generic-array 0.14.7
 -------------------------------------------------------------------------------
 
 The MIT License (MIT)
@@ -18891,7 +19011,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[438] Applies to: getrandom 0.2.17
+[441] Applies to: getrandom 0.2.17
 -------------------------------------------------------------------------------
 
 Copyright (c) 2018-2024 The rust-random Project Developers
@@ -18922,7 +19042,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[439] Applies to: getrandom 0.3.4
+[442] Applies to: getrandom 0.3.4
 -------------------------------------------------------------------------------
 
 Copyright (c) 2018-2025 The rust-random Project Developers
@@ -18953,7 +19073,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[440] Applies to: getrandom 0.4.2
+[443] Applies to: getrandom 0.4.2
 -------------------------------------------------------------------------------
 
 Copyright (c) 2018-2026 The rust-random Project Developers
@@ -18984,7 +19104,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[441] Applies to: h2 0.4.14
+[444] Applies to: h2 0.4.14
 -------------------------------------------------------------------------------
 
 Copyright (c) 2017 h2 authors
@@ -19014,7 +19134,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[442] Applies to: hash32 0.3.1
+[445] Applies to: hash32 0.3.1
 -------------------------------------------------------------------------------
 
 Copyright (c) 2018 Jorge Aparicio
@@ -19044,7 +19164,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[443] Applies to: hashbrown 0.12.3, hashbrown 0.15.5, hashbrown 0.16.1, hashbrown 0.17.1
+[446] Applies to: hashbrown 0.12.3, hashbrown 0.15.5, hashbrown 0.16.1, hashbrown 0.17.1
 -------------------------------------------------------------------------------
 
 Copyright (c) 2016 Amanieu d'Antras
@@ -19074,7 +19194,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[444] Applies to: heapless 0.8.0
+[447] Applies to: heapless 0.8.0
 -------------------------------------------------------------------------------
 
 Copyright (c) 2017 Jorge Aparicio
@@ -19104,7 +19224,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[445] Applies to: heck 0.4.1, heck 0.5.0, unicode-normalization 0.1.26, unicode-segmentation 1.13.3, unicode-width 0.1.14
+[448] Applies to: heck 0.4.1, heck 0.5.0, unicode-bidi 0.3.18, unicode-normalization 0.1.26, unicode-properties 0.1.5, unicode-segmentation 1.13.3, unicode-width 0.1.14
 -------------------------------------------------------------------------------
 
 Copyright (c) 2015 The Rust Project Developers
@@ -19134,7 +19254,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[446] Applies to: hex 0.4.3
+[449] Applies to: hex 0.4.3
 -------------------------------------------------------------------------------
 
 Copyright (c) 2013-2014 The Rust Project Developers.
@@ -19159,7 +19279,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[447] Applies to: html5ever 0.38.0, markup5ever 0.38.0, web_atoms 0.2.4
+[450] Applies to: html5ever 0.38.0, markup5ever 0.38.0, web_atoms 0.2.4
 -------------------------------------------------------------------------------
 
 Copyright (c) 2014 The html5ever Project Developers
@@ -19189,7 +19309,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[448] Applies to: http 1.4.2
+[451] Applies to: http 1.4.2
 -------------------------------------------------------------------------------
 
 Copyright (c) 2017 http-rs authors
@@ -19219,7 +19339,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[449] Applies to: http-body 1.0.1
+[452] Applies to: http-body 1.0.1
 -------------------------------------------------------------------------------
 
 Copyright (c) 2019-2024 Sean McArthur & Hyper Contributors
@@ -19249,7 +19369,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[450] Applies to: http-body-util 0.1.3
+[453] Applies to: http-body-util 0.1.3
 -------------------------------------------------------------------------------
 
 Copyright (c) 2019-2025 Sean McArthur & Hyper Contributors
@@ -19279,7 +19399,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[451] Applies to: http-range 0.1.5
+[454] Applies to: http-range 0.1.5
 -------------------------------------------------------------------------------
 
 MIT License
@@ -19305,7 +19425,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[452] Applies to: httparse 1.10.1
+[455] Applies to: httparse 1.10.1
 -------------------------------------------------------------------------------
 
 Copyright (c) 2015-2025 Sean McArthur
@@ -19329,7 +19449,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[453] Applies to: httpdate 1.0.3
+[456] Applies to: httpdate 1.0.3
 -------------------------------------------------------------------------------
 
 Copyright (c) 2016 Pyfisch
@@ -19353,7 +19473,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[454] Applies to: hybrid-array 0.4.13
+[457] Applies to: hybrid-array 0.4.13
 -------------------------------------------------------------------------------
 
 Copyright (c) 2022-2026 The RustCrypto Project Developers
@@ -19383,7 +19503,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[455] Applies to: hyper 1.10.1
+[458] Applies to: hyper 1.10.1
 -------------------------------------------------------------------------------
 
 Copyright (c) 2014-2026 Sean McArthur
@@ -19407,7 +19527,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[456] Applies to: hyper-rustls 0.27.9, rustls 0.23.40, rustls-native-certs 0.8.4
+[459] Applies to: hyper-rustls 0.27.9, rustls 0.23.40, rustls-native-certs 0.8.4
 -------------------------------------------------------------------------------
 
 Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
@@ -19437,7 +19557,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[457] Applies to: hyper-util 0.1.20
+[460] Applies to: hyper-util 0.1.20
 -------------------------------------------------------------------------------
 
 Copyright (c) 2023-2025 Sean McArthur
@@ -19461,7 +19581,83 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[458] Applies to: iana-time-zone 0.1.65
+[461] Applies to: i_float 5.0.0, i_shape 5.0.0
+-------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2023 iShape-Rust
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+[462] Applies to: i_key_sort 0.12.0, i_overlay 9.2.0
+-------------------------------------------------------------------------------
+
+Copyright (c) Nail Sharipov
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+[463] Applies to: i_tree 0.20.0
+-------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2024 iShape-Rust
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+[464] Applies to: iana-time-zone 0.1.65
 -------------------------------------------------------------------------------
 
 Copyright (c) 2020 Andrew D. Straw
@@ -19491,7 +19687,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[459] Applies to: ico 0.5.0
+[465] Applies to: ico 0.5.0
 -------------------------------------------------------------------------------
 
 MIT License
@@ -19517,7 +19713,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[460] Applies to: icu_collections 2.2.0, icu_locale_core 2.2.0, icu_normalizer 2.2.0, icu_normalizer_data 2.2.0, icu_properties 2.2.0, icu_properties_data 2.2.0, icu_provider 2.2.0, litemap 0.8.2, potential_utf 0.1.5, tinystr 0.8.3, writeable 0.6.3, yoke 0.8.3, yoke-derive 0.8.2, zerofrom 0.1.8, zerofrom-derive 0.1.7, zerotrie 0.2.4, zerovec 0.11.6, zerovec-derive 0.11.3
+[466] Applies to: icu_collections 2.2.0, icu_locale_core 2.2.0, icu_normalizer 2.2.0, icu_normalizer_data 2.2.0, icu_properties 2.2.0, icu_properties_data 2.2.0, icu_provider 2.2.0, litemap 0.8.2, potential_utf 0.1.5, tinystr 0.8.3, writeable 0.6.3, yoke 0.8.3, yoke-derive 0.8.2, zerofrom 0.1.8, zerofrom-derive 0.1.7, zerotrie 0.2.4, zerovec 0.11.6, zerovec-derive 0.11.3
 -------------------------------------------------------------------------------
 
 UNICODE LICENSE V3
@@ -19568,7 +19764,7 @@ Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
 ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 
 -------------------------------------------------------------------------------
-[461] Applies to: idna 1.1.0, percent-encoding 2.3.2, url 2.5.8
+[467] Applies to: idna 1.1.0, percent-encoding 2.3.2, url 2.5.8
 -------------------------------------------------------------------------------
 
 Copyright (c) 2013-2025 The rust-url developers
@@ -19598,7 +19794,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[462] Applies to: idna_adapter 1.2.2
+[468] Applies to: idna_adapter 1.2.2
 -------------------------------------------------------------------------------
 
 Copyright (c) The rust-url developers
@@ -19628,7 +19824,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[463] Applies to: indexmap 1.9.3, indexmap 2.14.0
+[469] Applies to: indexmap 1.9.3, indexmap 2.14.0
 -------------------------------------------------------------------------------
 
 Copyright (c) 2016--2017
@@ -19658,7 +19854,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[464] Applies to: infer 0.19.0
+[470] Applies to: infer 0.19.0
 -------------------------------------------------------------------------------
 
 MIT License
@@ -19684,7 +19880,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[465] Applies to: inotify 0.11.2, inotify-sys 0.1.5
+[471] Applies to: inotify 0.11.2, inotify-sys 0.1.5
 -------------------------------------------------------------------------------
 
 Copyright (c) Hanno Braun and contributors
@@ -19702,7 +19898,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 -------------------------------------------------------------------------------
-[466] Applies to: ipnet 2.12.0
+[472] Applies to: ipnet 2.12.0
 -------------------------------------------------------------------------------
 
 Copyright 2017 Juniper Networks, Inc.
@@ -19714,7 +19910,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[467] Applies to: is-docker 0.2.0, is-wsl 0.4.0
+[473] Applies to: is-docker 0.2.0, is-wsl 0.4.0
 -------------------------------------------------------------------------------
 
 MIT License
@@ -19740,7 +19936,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[468] Applies to: javascriptcore-rs 1.1.2
+[474] Applies to: javascriptcore-rs 1.1.2
 -------------------------------------------------------------------------------
 
 The MIT License (MIT)
@@ -19767,7 +19963,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[469] Applies to: javascriptcore-rs-sys 1.1.1, soup3 0.5.0, soup3-sys 0.5.0
+[475] Applies to: javascriptcore-rs-sys 1.1.1, soup3 0.5.0, soup3-sys 0.5.0
 -------------------------------------------------------------------------------
 
 The MIT License (MIT)
@@ -19793,7 +19989,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[470] Applies to: json-patch 3.0.1
+[476] Applies to: json-patch 3.0.1
 -------------------------------------------------------------------------------
 
 MIT License
@@ -19819,7 +20015,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[471] Applies to: jsonptr 0.6.3
+[477] Applies to: jsonptr 0.6.3
 -------------------------------------------------------------------------------
 
 MIT License
@@ -19845,7 +20041,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[472] Applies to: keyboard-types 0.7.0
+[478] Applies to: keyboard-types 0.7.0
 -------------------------------------------------------------------------------
 
 Copyright (c) 2017 Pyfisch
@@ -19869,7 +20065,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[473] Applies to: libappindicator 0.9.0
+[479] Applies to: libappindicator 0.9.0
 -------------------------------------------------------------------------------
 
 MIT License
@@ -19896,7 +20092,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[474] Applies to: libappindicator-sys 0.9.0
+[480] Applies to: libappindicator-sys 0.9.0
 -------------------------------------------------------------------------------
 
 Copyright (c) the libappindicator-sys authors
@@ -19920,7 +20116,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[475] Applies to: libbz2-rs-sys 0.2.5
+[481] Applies to: libbz2-rs-sys 0.2.5
 -------------------------------------------------------------------------------
 
 --------------------------------------------------------------------------
@@ -19972,7 +20168,7 @@ bzip2/libbzip2 version 1.1.0 of 6 September 2010
 --------------------------------------------------------------------------
 
 -------------------------------------------------------------------------------
-[476] Applies to: libc 0.2.186
+[482] Applies to: libc 0.2.186
 -------------------------------------------------------------------------------
 
 Copyright (c) The Rust Project Developers
@@ -20002,7 +20198,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[477] Applies to: libloading 0.7.4
+[483] Applies to: libloading 0.7.4
 -------------------------------------------------------------------------------
 
 Copyright © 2015, Simonas Kazlauskas
@@ -20019,7 +20215,7 @@ NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE US
 THIS SOFTWARE.
 
 -------------------------------------------------------------------------------
-[478] Applies to: libm 0.2.16
+[484] Applies to: libm 0.2.16
 -------------------------------------------------------------------------------
 
 rust-lang/libm as a whole is available for use under the MIT license:
@@ -20282,7 +20478,7 @@ have been licensed under extremely permissive terms.
 Copyright notices are retained in src/* files where relevant.
 
 -------------------------------------------------------------------------------
-[479] Applies to: lock_api 0.4.14, parking_lot 0.12.5, parking_lot_core 0.9.12
+[485] Applies to: lock_api 0.4.14, parking_lot 0.12.5, parking_lot_core 0.9.12
 -------------------------------------------------------------------------------
 
 Copyright (c) 2016 The Rust Project Developers
@@ -20312,7 +20508,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[480] Applies to: lru-slab 0.1.2
+[486] Applies to: lru-slab 0.1.2
 -------------------------------------------------------------------------------
 
 Copyright (c) 2024 The lru-slab Developers
@@ -20324,7 +20520,31 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[481] Applies to: matrixmultiply 0.3.10
+[487] Applies to: lyon_geom 1.0.20, lyon_path 1.0.19, lyon_tessellation 1.0.23
+-------------------------------------------------------------------------------
+
+Copyright (c) Nicolas Silva
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+[488] Applies to: matrixmultiply 0.3.10
 -------------------------------------------------------------------------------
 
 Copyright (c) 2016 - 2023 Ulrik Sverdrup "bluss"
@@ -20356,7 +20576,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[482] Applies to: memmap2 0.9.12
+[489] Applies to: memmap2 0.9.12
 -------------------------------------------------------------------------------
 
 Copyright (c) 2020 Yevhenii Reizner
@@ -20387,7 +20607,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[483] Applies to: memoffset 0.9.1
+[490] Applies to: memoffset 0.9.1
 -------------------------------------------------------------------------------
 
 Copyright (c) 2017 Gilad Naaman
@@ -20411,7 +20631,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[484] Applies to: mime 0.3.17
+[491] Applies to: mime 0.3.17
 -------------------------------------------------------------------------------
 
 Copyright (c) 2014 Sean McArthur
@@ -20435,7 +20655,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[485] Applies to: miniz_oxide 0.8.9
+[492] Applies to: miniz_oxide 0.8.9
 -------------------------------------------------------------------------------
 
 MIT License
@@ -20464,7 +20684,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[486] Applies to: mio 1.2.1
+[493] Applies to: mio 1.2.1
 -------------------------------------------------------------------------------
 
 Copyright (c) 2014 Carl Lerche and other MIO contributors
@@ -20488,7 +20708,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[487] Applies to: muda 0.19.2, tray-icon 0.23.1
+[494] Applies to: muda 0.19.2, tray-icon 0.23.1
 -------------------------------------------------------------------------------
 
 MIT License
@@ -20514,7 +20734,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[488] Applies to: nalgebra 0.32.6
+[495] Applies to: nalgebra 0.32.6
 -------------------------------------------------------------------------------
 
 Copyright (c) Sébastien Crozet
@@ -20530,7 +20750,7 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 -------------------------------------------------------------------------------
-[489] Applies to: nalgebra-macros 0.2.2
+[496] Applies to: nalgebra-macros 0.2.2
 -------------------------------------------------------------------------------
 
 Copyright (c) Andreas Longva, Sébastien Crozet
@@ -20610,7 +20830,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 -------------------------------------------------------------------------------
-[490] Applies to: new_debug_unreachable 1.0.6
+[497] Applies to: new_debug_unreachable 1.0.6
 -------------------------------------------------------------------------------
 
 Copyright (c) 2015 Jonathan Reem
@@ -20640,7 +20860,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[491] Applies to: nonempty 0.12.0
+[498] Applies to: nonempty 0.12.0
 -------------------------------------------------------------------------------
 
 Copyright (c) 2019 Alexis Sellier
@@ -20664,7 +20884,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[492] Applies to: notify 8.2.0
+[499] Applies to: notify 8.2.0
 -------------------------------------------------------------------------------
 
 Creative Commons CC0 1.0 Universal
@@ -20710,7 +20930,7 @@ For these and/or other purposes and motivations, and without any expectation of 
      d. Affirmer understands and acknowledges that Creative Commons is not a party to this document and has no duty or obligation with respect to this CC0 or use of the Work.
 
 -------------------------------------------------------------------------------
-[493] Applies to: notify-types 2.1.0
+[500] Applies to: notify-types 2.1.0
 -------------------------------------------------------------------------------
 
 Copyright (c) 2023 Notify Contributors
@@ -20740,7 +20960,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[494] Applies to: num-conv 0.2.2
+[501] Applies to: num-conv 0.2.2
 -------------------------------------------------------------------------------
 
 Copyright (c) Jacob Pratt
@@ -20764,7 +20984,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[495] Applies to: open 5.3.5
+[502] Applies to: open 5.3.5
 -------------------------------------------------------------------------------
 
 The MIT License (MIT)
@@ -20794,7 +21014,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[496] Applies to: option-ext 0.2.0
+[503] Applies to: option-ext 0.2.0
 -------------------------------------------------------------------------------
 
 Mozilla Public License Version 2.0
@@ -21172,7 +21392,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 
 -------------------------------------------------------------------------------
-[497] Applies to: parry2d 0.13.8, simba 0.8.1
+[504] Applies to: parry2d 0.13.8, simba 0.8.1
 -------------------------------------------------------------------------------
 
 Apache License
@@ -21378,7 +21598,7 @@ Apache License
    limitations under the License.
 
 -------------------------------------------------------------------------------
-[498] Applies to: phf 0.11.3, phf 0.13.1, phf_generator 0.11.3, phf_generator 0.13.1, phf_macros 0.11.3, phf_macros 0.13.1, phf_shared 0.11.3, phf_shared 0.13.1
+[505] Applies to: phf 0.11.3, phf 0.13.1, phf_generator 0.11.3, phf_generator 0.13.1, phf_macros 0.11.3, phf_macros 0.13.1, phf_shared 0.11.3, phf_shared 0.13.1
 -------------------------------------------------------------------------------
 
 The MIT License (MIT)
@@ -21403,7 +21623,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[499] Applies to: pikchr 0.1.4
+[506] Applies to: pikchr 0.1.4
 -------------------------------------------------------------------------------
 
 Copyright (c) 2015 The markdown.rs Developers
@@ -21427,7 +21647,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[500] Applies to: plist 1.9.0
+[507] Applies to: plist 1.9.0
 -------------------------------------------------------------------------------
 
 Copyright (c) 2015 Edward Barnard
@@ -21451,7 +21671,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[501] Applies to: png 0.17.16, png 0.18.1
+[508] Applies to: png 0.17.16, png 0.18.1
 -------------------------------------------------------------------------------
 
 Copyright (c) 2015 nwin
@@ -21481,7 +21701,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[502] Applies to: pom 3.4.0
+[509] Applies to: pom 3.4.0
 -------------------------------------------------------------------------------
 
 MIT License
@@ -21507,7 +21727,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[503] Applies to: powerfmt 0.2.0
+[510] Applies to: powerfmt 0.2.0
 -------------------------------------------------------------------------------
 
 Copyright (c) 2023 Jacob Pratt et al.
@@ -21531,7 +21751,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[504] Applies to: ppv-lite86 0.2.21
+[511] Applies to: ppv-lite86 0.2.21
 -------------------------------------------------------------------------------
 
 Copyright (c) 2019 The CryptoCorrosion Contributors
@@ -21561,7 +21781,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[505] Applies to: precomputed-hash 0.1.1
+[512] Applies to: precomputed-hash 0.1.1
 -------------------------------------------------------------------------------
 
 MIT License
@@ -21587,7 +21807,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[506] Applies to: proc-macro-error 1.0.4, proc-macro-error-attr 1.0.4
+[513] Applies to: proc-macro-error 1.0.4, proc-macro-error-attr 1.0.4
 -------------------------------------------------------------------------------
 
 MIT License
@@ -21613,7 +21833,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[507] Applies to: proc-macro2-diagnostics 0.10.1
+[514] Applies to: proc-macro2-diagnostics 0.10.1
 -------------------------------------------------------------------------------
 
 The MIT License (MIT)
@@ -21637,7 +21857,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[508] Applies to: prodash 31.0.1
+[515] Applies to: prodash 31.0.1
 -------------------------------------------------------------------------------
 
 The MIT License (MIT)
@@ -21667,7 +21887,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[509] Applies to: quick-xml 0.39.4
+[516] Applies to: quick-xml 0.39.4
 -------------------------------------------------------------------------------
 
 The MIT License (MIT)
@@ -21695,7 +21915,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[510] Applies to: quinn 0.11.9, quinn-proto 0.11.14, quinn-udp 0.5.14
+[517] Applies to: quinn 0.11.9, quinn-proto 0.11.14, quinn-udp 0.5.14
 -------------------------------------------------------------------------------
 
 Copyright (c) 2018 The quinn Developers
@@ -21707,7 +21927,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[511] Applies to: rand 0.8.6, rand 0.9.4, rand_chacha 0.9.0, rand_core 0.6.4, rand_core 0.9.5
+[518] Applies to: rand 0.8.6, rand 0.9.4, rand_chacha 0.9.0, rand_core 0.6.4, rand_core 0.9.5
 -------------------------------------------------------------------------------
 
 Copyright 2018 Developers of the Rand project
@@ -21738,7 +21958,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[512] Applies to: raw-window-handle 0.6.2
+[519] Applies to: raw-window-handle 0.6.2
 -------------------------------------------------------------------------------
 
 MIT License
@@ -21764,7 +21984,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[513] Applies to: reqwest 0.13.4
+[520] Applies to: reqwest 0.13.4
 -------------------------------------------------------------------------------
 
 Copyright (c) 2016-2026 Sean McArthur
@@ -21788,7 +22008,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[514] Applies to: rfd 0.16.0
+[521] Applies to: rfd 0.16.0
 -------------------------------------------------------------------------------
 
 MIT License
@@ -21814,7 +22034,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[515] Applies to: ring 0.17.14
+[522] Applies to: ring 0.17.14
 -------------------------------------------------------------------------------
 
 Apache License
@@ -22090,7 +22310,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 -------------------------------------------------------------------------------
-[516] Applies to: ring 0.17.14
+[523] Applies to: ring 0.17.14
 -------------------------------------------------------------------------------
 
 Copyright 2015-2025 Brian Smith.
@@ -22108,7 +22328,7 @@ OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
 CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 -------------------------------------------------------------------------------
-[517] Applies to: robust 1.2.0
+[524] Applies to: robust 1.2.0
 -------------------------------------------------------------------------------
 
 Copyright (c) 2017 The Spade Developers
@@ -22139,7 +22359,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[518] Applies to: rstml 0.11.2
+[525] Applies to: rstml 0.11.2
 -------------------------------------------------------------------------------
 
 Copyright 2020 stoically@protonmail.com
@@ -22164,7 +22384,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[519] Applies to: rustls-pki-types 1.14.1
+[526] Applies to: rustls-pki-types 1.14.1
 -------------------------------------------------------------------------------
 
 Copyright (c) 2023 Dirkjan Ochtman <dirkjan@ochtman.nl>
@@ -22194,7 +22414,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[520] Applies to: rustls-platform-verifier 0.7.0
+[527] Applies to: rustls-platform-verifier 0.7.0
 -------------------------------------------------------------------------------
 
 MIT License
@@ -22220,7 +22440,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[521] Applies to: rustls-webpki 0.103.13
+[528] Applies to: rustls-webpki 0.103.13
 -------------------------------------------------------------------------------
 
 Except as otherwise noted, this project is licensed under the following
@@ -22244,7 +22464,34 @@ The files under third-party/chromium are licensed as described in
 third-party/chromium/LICENSE.
 
 -------------------------------------------------------------------------------
-[522] Applies to: safe_arch 0.7.4
+[529] Applies to: rustybuzz 0.20.1
+-------------------------------------------------------------------------------
+
+The MIT License (MIT)
+
+Copyright (c) HarfBuzz developers
+Copyright (c) 2020 Yevhenii Reizner
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+[530] Applies to: safe_arch 0.7.4
 -------------------------------------------------------------------------------
 
 MIT License
@@ -22258,7 +22505,7 @@ The above copyright notice and this permission notice (including the next paragr
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[523] Applies to: same-file 1.0.6, winapi-util 0.1.11
+[531] Applies to: same-file 1.0.6, winapi-util 0.1.11
 -------------------------------------------------------------------------------
 
 The MIT License (MIT)
@@ -22284,7 +22531,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[524] Applies to: sauron 0.61.9
+[532] Applies to: sauron 0.61.9
 -------------------------------------------------------------------------------
 
 Copyright (c) 2019 Jovansonlee Cesar and other contributors
@@ -22308,7 +22555,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[525] Applies to: sauron-core 0.61.9
+[533] Applies to: sauron-core 0.61.9
 -------------------------------------------------------------------------------
 
 Copyright (c) Jovansonlee Cesar
@@ -22332,7 +22579,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[526] Applies to: sauron-macro 0.61.9
+[534] Applies to: sauron-macro 0.61.9
 -------------------------------------------------------------------------------
 
 Copyright (c) John-John Tedro, Jovansonlee Cesar
@@ -22356,7 +22603,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[527] Applies to: schemars 0.8.22, schemars 0.9.0, schemars 1.2.1, schemars_derive 0.8.22
+[535] Applies to: schemars 0.8.22, schemars 0.9.0, schemars 1.2.1, schemars_derive 0.8.22
 -------------------------------------------------------------------------------
 
 MIT License
@@ -22382,7 +22629,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[528] Applies to: scopeguard 1.2.0
+[536] Applies to: scopeguard 1.2.0
 -------------------------------------------------------------------------------
 
 Copyright (c) 2016-2019 Ulrik Sverdrup "bluss" and scopeguard developers
@@ -22412,7 +22659,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[529] Applies to: selectors 0.36.1
+[537] Applies to: selectors 0.36.1
 -------------------------------------------------------------------------------
 
 Copyright (c) The Servo Project Developers
@@ -22792,7 +23039,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 
 -------------------------------------------------------------------------------
-[530] Applies to: serde-wasm-bindgen 0.5.0
+[538] Applies to: serde-wasm-bindgen 0.5.0
 -------------------------------------------------------------------------------
 
 MIT License
@@ -22818,7 +23065,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[531] Applies to: serde_spanned 0.6.9, serde_spanned 1.1.1, toml 1.1.2+spec-1.1.0, toml_datetime 1.1.1+spec-1.1.0, toml_edit 0.19.15, toml_edit 0.20.2, toml_edit 0.25.12+spec-1.1.0, toml_parser 1.1.2+spec-1.1.0, toml_writer 1.1.1+spec-1.1.0
+[539] Applies to: serde_spanned 0.6.9, serde_spanned 1.1.1, toml 1.1.2+spec-1.1.0, toml_datetime 1.1.1+spec-1.1.0, toml_edit 0.19.15, toml_edit 0.20.2, toml_edit 0.25.12+spec-1.1.0, toml_parser 1.1.2+spec-1.1.0, toml_writer 1.1.1+spec-1.1.0
 -------------------------------------------------------------------------------
 
 Copyright (c) Individual contributors
@@ -22842,7 +23089,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[532] Applies to: serialize-to-javascript 0.1.2, serialize-to-javascript-impl 0.1.2
+[540] Applies to: serialize-to-javascript 0.1.2, serialize-to-javascript-impl 0.1.2
 -------------------------------------------------------------------------------
 
 MIT License
@@ -22868,7 +23115,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[533] Applies to: sha1dc 0.1.5
+[541] Applies to: sha1dc 0.1.5
 -------------------------------------------------------------------------------
 
 Copyright (c) 2017 Marc Stevens (Cryptology Group, Centrum Wiskunde & Informatica)
@@ -22901,7 +23148,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[534] Applies to: sha2 0.10.9
+[542] Applies to: sha2 0.10.9
 -------------------------------------------------------------------------------
 
 Copyright (c) 2006-2009 Graydon Hoare
@@ -22933,7 +23180,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[535] Applies to: sha2 0.11.0
+[543] Applies to: sha2 0.11.0
 -------------------------------------------------------------------------------
 
 Copyright (c) 2016-2026 The RustCrypto Project Developers
@@ -22966,7 +23213,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[536] Applies to: signal-hook-registry 1.4.8
+[544] Applies to: signal-hook-registry 1.4.8
 -------------------------------------------------------------------------------
 
 Copyright (c) 2017 tokio-jsonrpc developers
@@ -22996,7 +23243,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[537] Applies to: simd-adler32 0.3.9
+[545] Applies to: simd-adler32 0.3.9
 -------------------------------------------------------------------------------
 
 MIT License
@@ -23022,7 +23269,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[538] Applies to: siphasher 1.0.3
+[546] Applies to: siphasher 1.0.3
 -------------------------------------------------------------------------------
 
 Copyright (c) Frank Denis
@@ -23046,7 +23293,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[539] Applies to: slab 0.4.12
+[547] Applies to: slab 0.4.12
 -------------------------------------------------------------------------------
 
 Copyright (c) 2019 Carl Lerche
@@ -23076,7 +23323,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[540] Applies to: smallvec 1.15.1
+[548] Applies to: smallvec 1.15.1
 -------------------------------------------------------------------------------
 
 Copyright (c) 2018 The Servo Project Developers
@@ -23106,7 +23353,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[541] Applies to: softbuffer 0.4.8
+[549] Applies to: softbuffer 0.4.8
 -------------------------------------------------------------------------------
 
 Copyright 2022 Kirill Chibisov
@@ -23130,7 +23377,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[542] Applies to: spade 2.15.1
+[550] Applies to: spade 2.15.1
 -------------------------------------------------------------------------------
 
 Copyright (c) 2017 The Spade Developers
@@ -23160,7 +23407,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[543] Applies to: stable_deref_trait 1.2.1
+[551] Applies to: stable_deref_trait 1.2.1
 -------------------------------------------------------------------------------
 
 Copyright (c) 2017 Robert Grosse
@@ -23190,37 +23437,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[544] Applies to: string_cache 0.9.0
--------------------------------------------------------------------------------
-
-Copyright (c) 2012-2013 Mozilla Foundation
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
--------------------------------------------------------------------------------
-[545] Applies to: strsim 0.11.1
+[552] Applies to: strsim 0.11.1
 -------------------------------------------------------------------------------
 
 The MIT License (MIT)
@@ -23248,7 +23465,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[546] Applies to: subtle 2.6.1
+[553] Applies to: subtle 2.6.1
 -------------------------------------------------------------------------------
 
 Copyright (c) 2016-2017 Isis Agora Lovecruft, Henry de Valence. All rights reserved.
@@ -23282,7 +23499,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 -------------------------------------------------------------------------------
-[547] Applies to: svgbob 0.7.6
+[554] Applies to: svgbob 0.7.6
 -------------------------------------------------------------------------------
 
 Copyright (c) Jovansonlee Cesar
@@ -23362,7 +23579,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 -------------------------------------------------------------------------------
-[548] Applies to: syn_derive 0.1.8
+[555] Applies to: syn_derive 0.1.8
 -------------------------------------------------------------------------------
 
 Copyright (c) Kyuuhachi
@@ -23386,7 +23603,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[549] Applies to: sync_wrapper 1.0.2
+[556] Applies to: sync_wrapper 1.0.2
 -------------------------------------------------------------------------------
 
 Apache License
@@ -23567,7 +23784,7 @@ Apache License
    END OF TERMS AND CONDITIONS
 
 -------------------------------------------------------------------------------
-[550] Applies to: synstructure 0.13.2
+[557] Applies to: synstructure 0.13.2
 -------------------------------------------------------------------------------
 
 Copyright 2016 Nika Layzell
@@ -23579,7 +23796,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[551] Applies to: sys-locale 0.3.2
+[558] Applies to: sys-locale 0.3.2
 -------------------------------------------------------------------------------
 
 MIT License
@@ -23605,7 +23822,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[552] Applies to: tauri 2.11.2, tauri-codegen 2.6.2, tauri-macros 2.6.2, tauri-plugin-dialog 2.7.1, tauri-plugin-fs 2.5.1, tauri-plugin-opener 2.5.4, tauri-runtime 2.11.2, tauri-runtime-wry 2.11.2, tauri-utils 2.9.2
+[559] Applies to: tauri 2.11.2, tauri-codegen 2.6.2, tauri-macros 2.6.2, tauri-plugin-dialog 2.7.1, tauri-plugin-fs 2.5.1, tauri-plugin-opener 2.5.4, tauri-runtime 2.11.2, tauri-runtime-wry 2.11.2, tauri-utils 2.9.2
 -------------------------------------------------------------------------------
 
 MIT License
@@ -23631,7 +23848,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[553] Applies to: tauri-plugin-single-instance 2.4.2
+[560] Applies to: tauri-plugin-single-instance 2.4.2
 -------------------------------------------------------------------------------
 
 MIT License
@@ -23657,7 +23874,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[554] Applies to: tempfile 3.27.0
+[561] Applies to: tempfile 3.27.0
 -------------------------------------------------------------------------------
 
 Copyright (c) 2015 Steven Allen
@@ -23687,7 +23904,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[555] Applies to: tendril 0.5.0
+[562] Applies to: tendril 0.5.0
 -------------------------------------------------------------------------------
 
 Copyright (c) 2015 Keegan McAllister
@@ -23717,7 +23934,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[556] Applies to: time 0.3.47, time-core 0.1.8, time-macros 0.2.27
+[563] Applies to: time 0.3.47, time-core 0.1.8, time-macros 0.2.27
 -------------------------------------------------------------------------------
 
 Copyright (c) Jacob Pratt et al.
@@ -23741,7 +23958,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[557] Applies to: tiny_http 0.12.0
+[564] Applies to: tiny_http 0.12.0
 -------------------------------------------------------------------------------
 
 Copyright (c) 2014-2019 The tiny-http contributors
@@ -23771,7 +23988,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[558] Applies to: tinyvec_macros 0.1.1
+[565] Applies to: tinyvec_macros 0.1.1
 -------------------------------------------------------------------------------
 
 MIT License
@@ -23797,7 +24014,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[559] Applies to: tokio 1.52.3, tokio-util 0.7.18
+[566] Applies to: tokio 1.52.3, tokio-util 0.7.18
 -------------------------------------------------------------------------------
 
 MIT License
@@ -23823,7 +24040,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[560] Applies to: tokio-rustls 0.26.4
+[567] Applies to: tokio-rustls 0.26.4
 -------------------------------------------------------------------------------
 
 Copyright (c) 2017 quininer kel
@@ -23853,7 +24070,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[561] Applies to: tower 0.5.3, tower-layer 0.3.3, tower-service 0.3.3
+[568] Applies to: tower 0.5.3, tower-layer 0.3.3, tower-service 0.3.3
 -------------------------------------------------------------------------------
 
 Copyright (c) 2019 Tower Contributors
@@ -23883,7 +24100,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[562] Applies to: tower-http 0.6.11
+[569] Applies to: tower-http 0.6.11
 -------------------------------------------------------------------------------
 
 Copyright (c) 2019-2021 Tower Contributors
@@ -23913,7 +24130,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[563] Applies to: tracing 0.1.44, tracing-attributes 0.1.31, tracing-core 0.1.36
+[570] Applies to: tracing 0.1.44, tracing-attributes 0.1.31, tracing-core 0.1.36
 -------------------------------------------------------------------------------
 
 Copyright (c) 2019 Tokio Contributors
@@ -23943,7 +24160,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[564] Applies to: try-lock 0.2.5
+[571] Applies to: try-lock 0.2.5
 -------------------------------------------------------------------------------
 
 Copyright (c) 2018-2023 Sean McArthur
@@ -23968,7 +24185,31 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[565] Applies to: typenum 1.20.1
+[572] Applies to: ttf-parser 0.25.1
+-------------------------------------------------------------------------------
+
+Copyright (c) 2018 Yevhenii Reizner
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+-------------------------------------------------------------------------------
+[573] Applies to: typenum 1.20.1
 -------------------------------------------------------------------------------
 
 The MIT License (MIT)
@@ -23994,7 +24235,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[566] Applies to: unic-char-property 0.9.0, unic-char-range 0.9.0, unic-common 0.9.0, unic-ucd-ident 0.9.0, unic-ucd-version 0.9.0
+[574] Applies to: unic-char-property 0.9.0, unic-char-range 0.9.0, unic-common 0.9.0, unic-ucd-ident 0.9.0, unic-ucd-version 0.9.0
 -------------------------------------------------------------------------------
 
 Copyright (c) The UNIC Project Developers
@@ -24018,7 +24259,33 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[567] Applies to: unicode-bom 2.0.3
+[575] Applies to: unicode-bidi-mirroring 0.4.0, unicode-ccc 0.4.0
+-------------------------------------------------------------------------------
+
+The MIT License (MIT)
+
+Copyright (c) 2020 Yevhenii Reizner
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+[576] Applies to: unicode-bom 2.0.3
 -------------------------------------------------------------------------------
 
 Apache License
@@ -24224,7 +24491,7 @@ Apache License
    limitations under the License.
 
 -------------------------------------------------------------------------------
-[568] Applies to: unicode-ident 1.0.24, unicode-normalization 0.1.26
+[577] Applies to: unicode-ident 1.0.24, unicode-normalization 0.1.26
 -------------------------------------------------------------------------------
 
 UNICODE LICENSE V3
@@ -24268,7 +24535,83 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 
 -------------------------------------------------------------------------------
-[569] Applies to: untrusted 0.9.0
+[578] Applies to: unicode-properties 0.1.5
+-------------------------------------------------------------------------------
+
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 1991-2026 Unicode, Inc.
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.
+
+-------------------------------------------------------------------------------
+[579] Applies to: unicode-script 0.5.9
+-------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2019 Manish Goregaokar
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+-------------------------------------------------------------------------------
+[580] Applies to: untrusted 0.9.0
 -------------------------------------------------------------------------------
 
 // Copyright 2015-2016 Brian Smith.
@@ -24286,7 +24629,7 @@ authorization of the copyright holder.
 // OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 -------------------------------------------------------------------------------
-[570] Applies to: urlpattern 0.3.0
+[581] Applies to: urlpattern 0.3.0
 -------------------------------------------------------------------------------
 
 MIT License
@@ -24312,7 +24655,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[571] Applies to: uuid 1.23.3
+[582] Applies to: uuid 1.23.3
 -------------------------------------------------------------------------------
 
 Copyright (c) 2014 The Rust Project Developers
@@ -24343,7 +24686,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[572] Applies to: want 0.3.1
+[583] Applies to: want 0.3.1
 -------------------------------------------------------------------------------
 
 Copyright (c) 2018-2019 Sean McArthur
@@ -24367,7 +24710,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[573] Applies to: webkit2gtk 2.0.2
+[584] Applies to: webkit2gtk 2.0.2
 -------------------------------------------------------------------------------
 
 Copyright (c) 2016 Boucher, Antoni <bouanto@zoho.com>
@@ -24392,7 +24735,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[574] Applies to: webkit2gtk-sys 2.0.2
+[585] Applies to: webkit2gtk-sys 2.0.2
 -------------------------------------------------------------------------------
 
 Copyright (c) 2016 Boucher, Antoni <bouanto@zoho.com>
@@ -24415,7 +24758,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[575] Applies to: webview2-com 0.38.2
+[586] Applies to: webview2-com 0.38.2
 -------------------------------------------------------------------------------
 
 Copyright (c) the webview2-com authors
@@ -24439,7 +24782,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[576] Applies to: webview2-com-macros 0.8.1
+[587] Applies to: webview2-com-macros 0.8.1
 -------------------------------------------------------------------------------
 
 Copyright (c) the webview2-com-macros authors
@@ -24463,7 +24806,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[577] Applies to: webview2-com-sys 0.38.2
+[588] Applies to: webview2-com-sys 0.38.2
 -------------------------------------------------------------------------------
 
 Copyright (c) the webview2-com-sys authors
@@ -24487,7 +24830,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[578] Applies to: wide 0.7.33
+[589] Applies to: wide 0.7.33
 -------------------------------------------------------------------------------
 
 Copyright (c) Lokathor
@@ -24511,7 +24854,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[579] Applies to: window-vibrancy 0.6.0
+[590] Applies to: window-vibrancy 0.6.0
 -------------------------------------------------------------------------------
 
 MIT License
@@ -24537,7 +24880,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[580] Applies to: wry 0.55.1
+[591] Applies to: wry 0.55.1
 -------------------------------------------------------------------------------
 
 MIT License
@@ -24563,7 +24906,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[581] Applies to: yansi 1.0.1
+[592] Applies to: yansi 1.0.1
 -------------------------------------------------------------------------------
 
 The MIT License (MIT)
@@ -24587,7 +24930,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[582] Applies to: zbus 5.16.0, zbus_macros 5.16.0, zbus_names 4.3.2, zvariant 5.12.0, zvariant_derive 5.12.0
+[593] Applies to: zbus 5.16.0, zbus_macros 5.16.0, zbus_names 4.3.2, zvariant 5.12.0, zvariant_derive 5.12.0
 -------------------------------------------------------------------------------
 
 Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
@@ -24617,7 +24960,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[583] Applies to: zerocopy 0.8.52
+[594] Applies to: zerocopy 0.8.52
 -------------------------------------------------------------------------------
 
 Copyright 2023 The Fuchsia Authors
@@ -24647,7 +24990,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------
-[584] Applies to: zeroize 1.8.2
+[595] Applies to: zeroize 1.8.2
 -------------------------------------------------------------------------------
 
 MIT License
@@ -24673,7 +25016,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[585] Applies to: zip 8.6.0
+[596] Applies to: zip 8.6.0
 -------------------------------------------------------------------------------
 
 The MIT License (MIT)
@@ -24699,7 +25042,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-[586] Applies to: zlib-rs 0.6.6
+[597] Applies to: zlib-rs 0.6.6
 -------------------------------------------------------------------------------
 
 (C) 2024 Trifecta Tech Foundation 
@@ -24723,7 +25066,7 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 
 -------------------------------------------------------------------------------
-[587] Applies to: zstd 0.13.3, zstd-safe 7.2.4, zstd-sys 2.0.16+zstd.1.5.7
+[598] Applies to: zstd 0.13.3, zstd-safe 7.2.4, zstd-sys 2.0.16+zstd.1.5.7
 -------------------------------------------------------------------------------
 
 The MIT License (MIT)
