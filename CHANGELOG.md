@@ -7,6 +7,17 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [3.32.0] — 2026-11-16
 
+### Added
+- **Plotly HTML exports open, interactive and offline**: a page written by
+  plotly.py (`fig.write_html`, `plotly.io.to_html`) used to show blank, since
+  it loads Plotly from the internet and draws with a script. Its figures are
+  now read as data and drawn by the application's own Plotly, without any
+  network request and without running the page's scripts: zoom, hover and
+  legend work, animations (`frames`, `auto_play`) play, and a page holding
+  several figures shows them in order. The figure keeps its author's colors.
+  Code added through `post_script` is not run; any other HTML page is shown
+  as before.
+
 ### Changed
 - **Experimental Rust engine for Plotly** (Settings → « Plotly engine »,
   JS ⟷ ⚡ Rust, JS by default): the parts of Plotly's work the application

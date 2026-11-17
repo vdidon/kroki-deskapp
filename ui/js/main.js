@@ -6,12 +6,15 @@ import { invoke, listen, currentLabel, state, isHtmlPath } from "./app.js";
 import {
   renderDocument,
   renderHtmlDocument,
+  renderPlotlyHtmlDocument,
+  plotlyPageSize,
   renderReadError,
   renderSource,
   readTopLine,
   scrollToLine,
   extractHeadings,
 } from "./render.js";
+import { extractPlotlyFigures } from "./plotlyhtml.js";
 import { renderTabbar, initTabbar } from "./tabs.js";
 import { initTearDrag } from "./teardrag.js";
 import { initFileDrop } from "./filedrop.js";
@@ -376,7 +379,11 @@ async function renderActiveInner(v, id, seq) {
     v.lineMap = null;
     v.mode = "preview";
     v.dir = doc.dir;
-    renderHtmlDocument(v.el, doc.markdown);
+    // Official Plotly export: its figures are drawn natively (the page's own
+    // scripts could not run); any other page goes to the iframe.
+    const figures = extractPlotlyFigures(doc.markdown);
+    if (figures.length) await renderPlotlyHtmlDocument(v.el, figures);
+    else renderHtmlDocument(v.el, doc.markdown);
     return;
   }
   v.kind = "doc";
@@ -728,6 +735,12 @@ function resizePlotlyFigures(viewEl) {
     // offsetParent null = hidden view (inactive tab): width measurement
     // invalid, caught up on reactivation (showActive).
     if (el.offsetParent === null) continue;
+    // Figure of a Plotly HTML export: its own size rule (window height…).
+    const page = plotlyPageSize(el, viewEl);
+    if (page) {
+      if (page.width > 0) P.relayout(el, page);
+      continue;
+    }
     const w = el.clientWidth;
     const ratio = parseFloat(/** @type {string} */ (el.dataset.plotlyRatio)); // absent → NaN → ignored
     if (w > 0 && ratio > 0) P.relayout(el, { width: w, height: Math.round(w * ratio) });

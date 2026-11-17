@@ -189,6 +189,9 @@ pan across a figure too dense to fit on one screen. `Ctrl+0` resets.
   workspaces show no marks. Can be turned off in the Settings.
 - **`.html`/`.htm` files** (including the app's own exports) open in a tab: the
   page is displayed as is, through a sandboxed iframe (no script executed).
+  **Plotly HTML exports** (plotly.py `write_html`) are the exception: their
+  figures are read as data and drawn interactively by the embedded Plotly,
+  offline — the page's own scripts (Plotly from a CDN) never run.
 
 </details>
 

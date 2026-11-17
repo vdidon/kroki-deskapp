@@ -20,6 +20,8 @@ import { newPlotWithText } from "./plotlytext.js";
 /** @typedef {import("../../types/vendor").Plotly} Plotly */
 /** @typedef {import("../../types/vendor").PlotlyHTMLElement} PlotlyHTMLElement */
 /** @typedef {import("./sourcehl.js").SourceHighlight} SourceHighlight */
+/** @typedef {import("./plotlyhtml.js").PlotlyHtmlFigure} PlotlyHtmlFigure */
+/** @typedef {import("./plotlyhtml.js").PlotlyHtmlError} PlotlyHtmlError */
 /**
  * Document to render: markdown (derived where applicable), folder used to
  * resolve relative images, anchors of the derived markdown (`null` = native document).
@@ -389,24 +391,33 @@ function ensurePlotly() {
 // page, light or dark), fluid width, adapted text color. In dark mode we also
 // lighten the grids/axis lines of ALL subplots. Explicit values from the spec
 // keep priority (merged underneath via `...existing`).
+// `asIs` (figure of a Plotly HTML export, cf. renderPlotlyHtmlDocument): the
+// page is shown as its author made it — no theme adaptation, as the browser
+// would draw it; its size is the one `plotlyPageSize` computes. `frames` (Plotly.addFrames)
+// are added in both cases; `animate` plays them (auto_play of an export).
 /**
  * @param {PlotlyHTMLElement} el
- * @param {string} raw JSON spec `{data, layout, config}`
+ * @param {string | object} raw JSON spec `{data, layout, config, frames?}`
+ * @param {{ asIs?: boolean, size?: { width: number, height: number }, animate?: Record<string, unknown> }} [opts]
  */
-async function renderPlotly(el, raw) {
+async function renderPlotly(el, raw, opts = {}) {
   const fig = typeof raw === "string" ? JSON.parse(raw) : raw;
   if (!fig || typeof fig !== "object") throw new Error(t("render.plotly_invalid_spec"));
   const dark = docIsDark();
   const data = Array.isArray(fig.data) ? fig.data : [];
   const layout = { ...(fig.layout || {}) };
-  layout.autosize = true;
-  delete layout.width;
-  if (layout.height == null) layout.height = 420;
-  layout.paper_bgcolor = "rgba(0,0,0,0)";
-  layout.plot_bgcolor = "rgba(0,0,0,0)";
-  // Title, legend and axis labels inherit from font.color.
-  layout.font = { color: dark ? "#c9d1d9" : "#1f2328", ...(layout.font || {}) };
-  if (dark) {
+  if (opts.asIs) {
+    if (opts.size) Object.assign(layout, opts.size);
+  } else {
+    layout.autosize = true;
+    delete layout.width;
+    if (layout.height == null) layout.height = 420;
+    layout.paper_bgcolor = "rgba(0,0,0,0)";
+    layout.plot_bgcolor = "rgba(0,0,0,0)";
+    // Title, legend and axis labels inherit from font.color.
+    layout.font = { color: dark ? "#c9d1d9" : "#1f2328", ...(layout.font || {}) };
+  }
+  if (dark && !opts.asIs) {
     const axisDark = {
       gridcolor: "rgba(255,255,255,0.09)",
       zerolinecolor: "rgba(255,255,255,0.18)",
@@ -424,6 +435,11 @@ async function renderPlotly(el, raw) {
   el.replaceChildren(); // removes the « Rendu plotly… » placeholder before Plotly takes over
   // 3D text labels built in Rust (see plotlytext.js).
   await newPlotWithText(Plotly, el, data, layout, config);
+  if (Array.isArray(fig.frames) && fig.frames.length) {
+    await Plotly.addFrames(el, fig.frames);
+    // Not awaited: the promise resolves when the animation ends.
+    if (opts.animate) Plotly.animate(el, null, opts.animate).catch(() => {});
+  }
   // Base aspect ratio: under page zoom, main.js resizes the figure via
   // relayout(width, height) to stay 1:1 (hit-testing) without using Plots.resize,
   // which collapses the height of a container with no explicit CSS height.
@@ -618,6 +634,77 @@ export function renderHtmlDocument(view, html) {
   iframe.setAttribute("title", t("render.html_page_title"));
   iframe.srcdoc = String(html);
   view.replaceChildren(iframe);
+}
+
+// Official Plotly HTML export (plotly.py `write_html`, cf. plotlyhtml.js): the
+// page cannot run here (no script in the iframe, no network for the CDN
+// bundle), so its figures — pure JSON read without executing anything — are
+// drawn by the vendored Plotly, interactive, in page order. A figure with a
+// relative height (plotly.py's default, `100%`) fills the view as it fills
+// the browser window when it is alone; several share Plotly's default height.
+// The size mode is kept on the element (`data-plotly-page`) so that main.js
+// re-fits the figure to the window and the zoom (resizePlotlyFigures).
+/**
+ * @param {HTMLElement} view
+ * @param {(PlotlyHtmlFigure | PlotlyHtmlError)[]} figures non-empty
+ * @returns {Promise<void>}
+ */
+export async function renderPlotlyHtmlDocument(view, figures) {
+  const page = document.createElement("div");
+  page.className = "plotly-page";
+  const els = figures.map(() => {
+    const el = /** @type {PlotlyHTMLElement} */ (document.createElement("div"));
+    el.className = "kroki-diagram";
+    el.dataset.krokiType = "plotly";
+    el.innerHTML = `<div class="kroki-loading">${t("render.loading", { type: "plotly" })}</div>`;
+    return el;
+  });
+  page.append(...els);
+  view.replaceChildren(page);
+  await Promise.all(
+    figures.map(async (f, i) => {
+      const el = els[i];
+      try {
+        if ("error" in f) throw f.error;
+        el.dataset.plotlyPage = f.height
+          ? String(f.height)
+          : figures.length === 1
+            ? "fill"
+            : "450"; // Plotly's own default
+        if (typeof f.layout.width === "number") el.dataset.plotlyWidth = String(f.layout.width);
+        const size = plotlyPageSize(el, view) ?? undefined;
+        await renderPlotly(el, f, { asIs: true, size, animate: f.animate });
+        el.classList.add("ok");
+      } catch (err) {
+        el.classList.remove("ok");
+        el.innerHTML = diagramError("plotly", err);
+      }
+    }),
+  );
+}
+
+// Size, in the figure's pixels (visual: it cancels the zoom, cf. app.css), of
+// a figure of a Plotly HTML export; null for any other figure. `fill`: the
+// view's height minus its vertical padding (30 + 80 px, zoomed like the
+// rest); a height or width in px (the author's) grows with the zoom, as in a
+// browser; the width otherwise follows the page.
+/**
+ * @param {HTMLElement} el
+ * @param {HTMLElement} view
+ * @returns {{ width: number, height: number } | null}
+ */
+export function plotlyPageSize(el, view) {
+  const mode = el.dataset.plotlyPage;
+  if (!mode) return null;
+  const box = view.getBoundingClientRect();
+  const scale = view.clientHeight ? box.height / view.clientHeight : 1;
+  const height =
+    mode === "fill"
+      ? Math.max(420, Math.round(box.height - 110 * scale))
+      : Math.round(Number(mode) * scale);
+  const fixed = Number(el.dataset.plotlyWidth);
+  const width = fixed > 0 ? Math.round(fixed * scale) : el.clientWidth;
+  return { width, height };
 }
 
 // Plugin highlighting (`highlight:code`, spec §6.4): markdown-it rendered the

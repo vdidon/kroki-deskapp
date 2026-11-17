@@ -471,6 +471,7 @@ rendering or to the source view:
 ```bash
 node tests/test_latex_plugin.mjs [file.tex …]   # latex-doc plugin + highlighting
 node tests/test_hlsplit.mjs      [file.md …]    # split of highlighted lines
+node tests/test_plotly_html.mjs  [page.html …]  # reading of Plotly HTML exports
 node tests/test_i18n.mjs                        # language catalogs vs. code
 ```
 
@@ -961,6 +962,26 @@ source, options); a re-render therefore naturally retries errors.
   global search (`globalsearch.js`). Relative resources of a third-party HTML
   are not resolved (about:srcdoc has no base) — the app's exports
   are standalone, the only known limitation: the KaTeX fonts.
+  **Exception, official Plotly exports** (plotly.py `write_html`/`to_html`,
+  3.32.0): `extractPlotlyFigures` (`plotlyhtml.js`, pure) finds each
+  `<div class="plotly-graph-div">` and reads the JSON literals of its
+  `Plotly.newPlot("<id>", data, layout, config)` call — searched **after**
+  the div, an inline bundle comes before — plus the `.then` chain
+  `addFrames`/`animate` in plotly.py's order; `post_script` and any other JS
+  are never read. Bracket/string scan to find a value's end, `JSON.parse` to
+  judge it: no `eval`. Found → `renderPlotlyHtmlDocument` (`render.js`)
+  draws them with the vendored Plotly via `renderPlotly(…, {asIs})`: **no
+  theme adaptation** (an export carries its author's colors, often a full
+  dark theme — the fence's transparent background would make its text
+  unreadable), a lone figure with a relative height fills the view (the
+  page has no doctype: quirks mode makes `height:100%` the window), several
+  take Plotly's 450 px — the rule lives on the element (`data-plotly-page` =
+  `fill` or a px height, `data-plotly-width` for an author's fixed width) and
+  `plotlyPageSize` applies it at render and in `resizePlotlyFigures`
+  (zooms, tab shown). `v.kind` stays `"html"`. None found → iframe. The
+  format is plotly.py's template (`plotly/io/_html.py`), stable across
+  versions but not a contract: a miss falls back to the iframe, no
+  regression. `node tests/test_plotly_html.mjs [page.html …]`.
 - **Math formulas**: `render.js` plugs `markdown-it-texmath` (`dollars` mode:
   `$…$` inline, `$$…$$` display) into **KaTeX** (`ui/vendor/katex/`), rendered locally with no
   network or `eval`. `texmath.js` and `katex.min.js` are loaded as classic `<script>`s

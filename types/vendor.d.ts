@@ -144,6 +144,12 @@ export interface Plotly {
   ): Promise<PlotlyHTMLElement>;
   relayout(el: HTMLElement, update: Record<string, unknown>): Promise<PlotlyHTMLElement>;
   redraw(el: HTMLElement): Promise<PlotlyHTMLElement>;
+  addFrames(el: HTMLElement, frames: unknown[]): Promise<void>;
+  animate(
+    el: HTMLElement,
+    frameOrGroupNameOrFrameList?: null | string | unknown[],
+    opts?: Record<string, unknown>,
+  ): Promise<void>;
 }
 
 /** Font object of the glyph cache of gl-scatter3d (module 9366 of the bundle). */

@@ -476,6 +476,15 @@ body.tab-dragging * {
   background: #fff;
 }
 
+/* Figures of a Plotly HTML export (cf. renderPlotlyHtmlDocument): the
+   page's whole width, as in the browser — not the reading column. */
+.doc-view > .plotly-page {
+  width: var(--page-w);
+}
+.plotly-page > .kroki-diagram:first-child {
+  margin-top: 0;
+}
+
 /* "Full width" mode (Expand button): the preview drops its reading cap
    to fill the whole column. Useful when zooming out, where the logical width
    grows (CSS zoom on #views) and would otherwise leave wide margins. The source
