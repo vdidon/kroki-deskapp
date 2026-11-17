@@ -40,7 +40,8 @@ function listFiles(dir, ext) {
 }
 
 const camel = (s) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
-const INJECTED = /^(AppHandle|WebviewWindow|Window|State\b)/;
+// `tauri::ipc::Request`: the raw body of a `RawBody` command, not an argument.
+const INJECTED = /^(AppHandle|WebviewWindow|Window|State\b|(tauri::ipc::)?Request\b)/;
 
 // --- Rust: registered commands and their parameters -------------------------
 
@@ -74,10 +75,11 @@ const body = ipc.match(/export interface Commands \{([\s\S]*?)\n\}/);
 if (!body) throw new Error("interface Commands not found in types/ipc.d.ts");
 /** name → Map(arg → optional) */
 const ts = new Map();
-// One entry: `name: { args: NoArgs | { … }; ret: … };`, possibly spanning several lines.
-for (const m of body[1].replace(/\/\/[^\n]*/g, "").matchAll(/(\w+):\s*\{\s*args:\s*(NoArgs|\{([\s\S]*?)\})\s*;\s*ret:/g)) {
+// One entry: `name: { args: NoArgs | RawBody | { … }; ret: … };`, possibly
+// spanning several lines. A `RawBody` command has no named argument.
+for (const m of body[1].replace(/\/\/[^\n]*/g, "").matchAll(/(\w+):\s*\{\s*args:\s*(NoArgs|RawBody|\{([\s\S]*?)\})\s*;\s*ret:/g)) {
   const args = new Map();
-  if (m[2] !== "NoArgs") {
+  if (m[2] !== "NoArgs" && m[2] !== "RawBody") {
     for (const a of m[3].matchAll(/(\w+)(\??)\s*:/g)) args.set(a[1], a[2] === "?");
   }
   ts.set(m[1], args);

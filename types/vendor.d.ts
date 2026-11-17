@@ -187,6 +187,17 @@ declare global {
       /** Pixel ratio the cache divides the meshes by (none if 1). */
       pixelRatio?: number,
     ) => PlotlyGlyphMeshes | false | null;
+    /**
+     * Hook added by `scripts/patch_plotly.py` (patch 6), asked by the mesh3d
+     * `convert` of a trace without `i`/`j`/`k` and with `alphahull ≠ 0`, with
+     * the positions Plotly computed: cells, `false` = none for now (collected,
+     * redrawn later), `null` = Plotly triangulates itself (plotlymesh.js).
+     */
+    __kdMeshCells?: (
+      alphahull: number,
+      delaunayaxis: string,
+      positions: number[][],
+    ) => number[][] | false | null;
     markdownit(options?: MarkdownItOptions): MarkdownIt;
     hljs: Hljs;
     DOMPurify: DOMPurify;

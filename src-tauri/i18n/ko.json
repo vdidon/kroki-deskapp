@@ -275,7 +275,7 @@
   "settings.plugins.hint": "추가 파일 형식, 다이어그램 블록 및 구문 강조 표시(<code>.kdext</code> 아카이브).",
   "settings.plugins.label": "플러그인",
   "settings.plugins.manage": "플러그인 관리…",
-  "settings.plotly_engine.hint": "JS: Plotly가 창에서 모든 작업을 수행합니다(Plotly와 동일). Rust: 앱이 넘겨받은 부분을 Rust로 더 빠르게 처리합니다. 현재는 3D 그림의 텍스트 레이블이며, 각 레이블은 창의 텍스트 측정값과 비교됩니다(다른 레이블은 계속 Plotly가 그립니다). 이 창에서 아직 그려지지 않은 부분에 적용됩니다.",
+  "settings.plotly_engine.hint": "JS: Plotly가 창에서 모든 작업을 수행합니다(Plotly와 동일). Rust: 앱이 넘겨받은 부분을 Rust로 더 빠르게 처리합니다. 현재는 3D 그림의 텍스트 레이블(각 레이블은 창의 텍스트 측정값과 비교되며, 다른 레이블은 계속 Plotly가 그립니다)과 점 구름으로 주어진 3D 메시의 삼각분할(Plotly와 동일한 삼각형)입니다. 이 창에서 아직 그려지지 않은 부분에 적용됩니다.",
   "settings.plotly_engine.js": "JS",
   "settings.plotly_engine.label": "Plotly 엔진",
   "settings.plotly_engine.rust": "⚡ Rust (실험적)",

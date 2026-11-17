@@ -15,6 +15,7 @@ use crate::kroki::{self, KrokiState};
 use crate::manager;
 use crate::server;
 use crate::state::{AppState, SettingsData, SettingsState, TabsPayload};
+use crate::triangulate;
 
 #[derive(Serialize)]
 pub struct DocPayload {
@@ -590,6 +591,70 @@ pub async fn vectorize_text(labels: Vec<glyphs::LabelRequest>) -> tauri::ipc::Re
     .await
     .unwrap_or_default();
     tauri::ipc::Response::new(bytes)
+}
+
+/// Cells of a Plotly `mesh3d` trace given without `i`/`j`/`k` — alpha shape
+/// or 2D Delaunay — built like Plotly's own JS chain (`triangulate/`), for
+/// `ui/js/plotlymesh.js`. Raw body, `f64` little-endian: `[alphahull, axis
+/// (0 = x, 1 = y, 2 = z), x0, y0, z0, x1, …]` — the positions Plotly computed
+/// (binary: serde_json without `float_roundtrip` may not read an `f64` back
+/// bit for bit, and the triangulation is exact). Answer, `u32`: `[1, i0, j0,
+/// k0, …]`, or `[0]` when the cells are left to Plotly. Off the main thread.
+#[tauri::command]
+pub async fn mesh3d_cells(
+    request: tauri::ipc::Request<'_>,
+) -> Result<tauri::ipc::Response, String> {
+    let tauri::ipc::InvokeBody::Raw(body) = request.body() else {
+        return Err("mesh3d_cells: raw body expected".into());
+    };
+    if body.len() % 8 != 0 || body.len() < 16 {
+        return Err("mesh3d_cells: malformed body".into());
+    }
+    let values: Vec<f64> = body
+        .as_chunks::<8>()
+        .0
+        .iter()
+        .map(|b| f64::from_le_bytes(*b))
+        .collect();
+    let bytes = tauri::async_runtime::spawn_blocking(move || {
+        let (alphahull, axis, positions) = (values[0], values[1], &values[2..]);
+        let points = positions.len() / 3;
+        let what = if alphahull > 0.0 {
+            "alpha shape"
+        } else {
+            "Delaunay"
+        };
+        let t0 = std::time::Instant::now();
+        let axis = if (0.0..=2.0).contains(&axis) && axis.fract() == 0.0 {
+            axis as usize
+        } else {
+            usize::MAX
+        };
+        let Some(cells) = triangulate::mesh3d_cells(alphahull, axis, positions) else {
+            journal::info(
+                "plotly",
+                format!("mesh3d {what} of {points} points left to Plotly"),
+            );
+            return 0u32.to_le_bytes().to_vec();
+        };
+        journal::info(
+            "plotly",
+            format!(
+                "mesh3d {what} of {points} points: {} triangles in {} ms",
+                cells.len(),
+                t0.elapsed().as_millis()
+            ),
+        );
+        let mut out = Vec::with_capacity(4 + 12 * cells.len());
+        out.extend_from_slice(&1u32.to_le_bytes());
+        for v in cells.iter().flatten() {
+            out.extend_from_slice(&v.to_le_bytes());
+        }
+        out
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    Ok(tauri::ipc::Response::new(bytes))
 }
 
 /// Failure of a confined read. `not_found` is only true for a path that

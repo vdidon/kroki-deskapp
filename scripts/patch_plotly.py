@@ -32,6 +32,13 @@ Validated on 2026-10-19: 588 meshes byte-for-byte identical to the original chai
 5. **Layout without raster** (module 7718): a context carrying `__kdRecord` stops
    vectorize-text right after its layout — the app runs Plotly's own layout of a label
    (tags, sub/superscripts, line breaks) on a context that records the `fillText` calls.
+6. **Hook for mesh3d cells built elsewhere** (mesh3d `convert`, trace without `i`/`j`/`k`
+   and `alphahull ≠ 0`): `window.__kdMeshCells(alphahull, delaunayaxis, positions)` is
+   asked first, with the positions Plotly computed (scaled to the scene). Cells are used
+   as is; `false` = no cells for now (the app collects the request and redraws the figure
+   once it has them); `null` keeps Plotly's triangulation. The app builds the cells in
+   Rust (`src-tauri/src/triangulate/`, `ui/js/plotlymesh.js`) — identical to Plotly's,
+   order included, checked by `cargo test triangulate`.
 
 Re-run after every update of `plotly.min.js`:
     uv run scripts/patch_plotly.py
@@ -103,6 +110,13 @@ REPLACEMENTS = [
     (
         "var ae=g(G,Z,V,N,H,ie);return z(ae,j,N)",
         "var ae=g(G,Z,V,N,H,ie);return Z.__kdRecord?null:z(ae,j,N)",
+    ),
+    # 6. mesh3d triangulation: cells supplied by the app first, or none for now
+    (
+        "else e.alphahull===0?a=kDt(i):e.alphahull>0?a=EDt(e.alphahull,i):a=IDt(e.delaunayaxis,i);",
+        'else{var kd=e.alphahull!==0&&typeof __kdMeshCells=="function"'
+        "?__kdMeshCells(e.alphahull,e.delaunayaxis,i):null;"
+        "kd===!1?a=[]:kd?a=kd:e.alphahull===0?a=kDt(i):e.alphahull>0?a=EDt(e.alphahull,i):a=IDt(e.delaunayaxis,i)}",
     ),
 ]
 

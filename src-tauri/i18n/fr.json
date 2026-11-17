@@ -283,7 +283,7 @@
   "settings.plugins.hint": "Formats de fichiers, blocs de diagrammes et colorations supplémentaires (archives <code>.kdext</code>).",
   "settings.plugins.label": "Plugins",
   "settings.plugins.manage": "Gérer les plugins…",
-  "settings.plotly_engine.hint": "JS : Plotly fait tout le travail dans la fenêtre, comme dans Plotly. Rust : l'application prend en charge les parties qu'elle a reprises, plus vite — pour l'instant, les libellés texte des figures 3D, chacun vérifié contre la mesure du texte par la fenêtre (celui qui diffère reste tracé par Plotly). S'applique à ce qui n'est pas encore tracé dans cette fenêtre.",
+  "settings.plotly_engine.hint": "JS : Plotly fait tout le travail dans la fenêtre, comme dans Plotly. Rust : l'application prend en charge les parties qu'elle a reprises, plus vite — pour l'instant, les libellés texte des figures 3D, chacun vérifié contre la mesure du texte par la fenêtre (celui qui diffère reste tracé par Plotly), et la triangulation des maillages 3D donnés en nuage de points (mêmes triangles que Plotly). S'applique à ce qui n'est pas encore tracé dans cette fenêtre.",
   "settings.plotly_engine.js": "JS",
   "settings.plotly_engine.label": "Moteur Plotly",
   "settings.plotly_engine.rust": "⚡ Rust (expérimental)",

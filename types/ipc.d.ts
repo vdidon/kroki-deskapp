@@ -187,6 +187,8 @@ export interface I18nPayload {
 }
 
 type NoArgs = Record<string, never>;
+/** Binary payload (`tauri::ipc::Request` body on the Rust side). */
+type RawBody = Uint8Array;
 
 /** Command → { args, ret }. Key = name passed to `invoke`. */
 export interface Commands {
@@ -248,6 +250,11 @@ export interface Commands {
    * `ArrayBuffer` over the custom-protocol IPC, byte array over `postMessage`.
    */
   vectorize_text: { args: { labels: LabelRequest[] }; ret: ArrayBuffer | number[] };
+  /**
+   * Raw body: `f64` `[alphahull, axis, x0, y0, z0, …]`. Binary answer: `u32`
+   * `[1, i0, j0, k0, …]` or `[0]` (left to Plotly) — see `commands::mesh3d_cells`.
+   */
+  mesh3d_cells: { args: RawBody; ret: ArrayBuffer | number[] };
   export_html: { args: { suggestedName: string; html: string }; ret: boolean };
   save_session: { args: NoArgs; ret: boolean };
   // plugins.rs

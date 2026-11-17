@@ -7,7 +7,7 @@
 // cache for the page's lifetime. `scripts/patch_plotly.py` adds a hook to that
 // cache (`window.__kdVectorizeText`). Nothing is predicted here:
 //
-// 1. `newPlotWithText` runs `Plotly.newPlot` with the hook in collect mode:
+// 1. `newPlotRust` (plotlyrust.js) runs `Plotly.newPlot` with the hook in collect mode:
 //    each label Plotly asks for is answered empty (`false`, not cached by
 //    Plotly) and laid out by Plotly's own `vectorize-text` on a context that
 //    records its `fillText` calls instead of painting — tags, sub/superscripts
@@ -23,14 +23,12 @@
 // later interaction), the hook answers `null`: Plotly's chain, synchronous.
 //
 // Experimental, only with the Rust Plotly engine (`plotlyengine.js`, "js" by
-// default): with "js", `newPlotWithText` is a plain `Plotly.newPlot` — no
+// default): with "js", `newPlotRust` is a plain `Plotly.newPlot` — no
 // collection, no redraw, every label by Plotly's own (patched, byte-identical)
 // chain. Labels Plotly already cached keep their mesh when the setting changes.
 
 import { invoke } from "./app.js";
-import { getPlotlyEngine } from "./plotlyengine.js";
 
-/** @typedef {import("../../types/vendor").Plotly} Plotly */
 /** @typedef {import("../../types/vendor").PlotlyGlyphFont} PlotlyGlyphFont */
 /** @typedef {import("../../types/vendor").PlotlyGlyphMeshes} PlotlyGlyphMeshes */
 /** @typedef {import("../../types/vendor").VectorizeText} VectorizeText */
@@ -64,8 +62,6 @@ const divisor = (ratio) => (ratio && ratio !== 1 ? ratio : 1);
 /** Labels collected during the current `newPlot` (one figure at a time). */
 /** @type {{ labels: Map<string, LabelRequest>, waits: Set<Promise<void>> } | null} */
 let collecting = null;
-/** Serializes the collect windows of concurrent figures. */
-let gate = Promise.resolve();
 
 // Recording context: Plotly's layout of a label, without the raster. Font,
 // alignment and measurements go through a real 2D context, so `font` reads
@@ -246,39 +242,19 @@ function request(labels) {
 }
 
 /**
- * `Plotly.newPlot` with the 3D text labels built by the backend (see the
- * header comment).
- * @param {Plotly} Plotly
- * @param {HTMLElement} el
- * @param {unknown[]} data
- * @param {Record<string, unknown>} layout
- * @param {Record<string, unknown>} config
+ * Starts collecting the labels Plotly asks for (one figure at a time:
+ * `newPlotRust` serializes the collect windows).
  */
-export async function newPlotWithText(Plotly, el, data, layout, config) {
-  if ((await getPlotlyEngine()) !== "rust") {
-    await Plotly.newPlot(el, data, layout, config);
-    return;
-  }
-  const previous = gate;
-  /** @type {() => void} */
-  let open = () => {};
-  gate = new Promise((resolve) => (open = resolve));
-  await previous;
-  const visibility = el.style.visibility;
-  el.style.visibility = "hidden";
-  try {
-    const mine = (collecting = { labels: new Map(), waits: new Set() });
-    try {
-      await Plotly.newPlot(el, data, layout, config);
-    } finally {
-      collecting = null;
-      open();
-    }
-    if (mine.labels.size) mine.waits.add(request(mine.labels));
-    if (!mine.waits.size) return; // no label (or all already in Plotly's cache)
-    await Promise.all(mine.waits);
-    await Plotly.redraw(el);
-  } finally {
-    el.style.visibility = visibility;
-  }
+export function collectText() {
+  const mine = (collecting = { labels: new Map(), waits: new Set() });
+  return {
+    stop() {
+      if (collecting === mine) collecting = null;
+    },
+    /** The request for the collected labels, and those already in flight. */
+    waits() {
+      if (mine.labels.size) mine.waits.add(request(mine.labels));
+      return [...mine.waits];
+    },
+  };
 }

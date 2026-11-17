@@ -12,7 +12,7 @@ import {
   pluginHighlight,
 } from "./plugins.js";
 import { paintSource } from "./sourcehl.js";
-import { newPlotWithText } from "./plotlytext.js";
+import { newPlotRust } from "./plotlyrust.js";
 
 /** @typedef {import("../../types/ipc").Anchor} Anchor */
 /** @typedef {import("../../types/vendor").MarkdownItStateBlock} MarkdownItStateBlock */
@@ -439,8 +439,8 @@ async function renderPlotly(el, raw, opts = {}) {
   const config = { displaylogo: false, ...(fig.config || {}), responsive: true };
   const Plotly = await ensurePlotly();
   el.replaceChildren(); // removes the « Rendu plotly… » placeholder before Plotly takes over
-  // 3D text labels built in Rust (see plotlytext.js).
-  await newPlotWithText(Plotly, el, data, layout, config);
+  // Parts of Plotly built in Rust with the Rust engine (see plotlyrust.js).
+  await newPlotRust(Plotly, el, data, layout, config);
   if (Array.isArray(fig.frames) && fig.frames.length) {
     await Plotly.addFrames(el, fig.frames);
     // Not awaited: the promise resolves when the animation ends.

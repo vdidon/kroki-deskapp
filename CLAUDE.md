@@ -723,6 +723,13 @@ source, options); a re-render therefore naturally retries errors.
 - `glyphs/` — meshes of the Plotly 3D text labels from the font outlines
   (command `vectorize_text`, see « Plotly » under Frontend). No
   Tauri types: testable alone.
+- `triangulate/` — cells of a Plotly `mesh3d` without `i`/`j`/`k` (command
+  `mesh3d_cells`, see « Plotly » under Frontend): **line-for-line port** of
+  the npm modules Plotly bundles (`delaunay-triangulate`,
+  `incremental-convex-hull`, `alpha-shape`, `robust-*`…), so that the cells —
+  vertex order and cell order included — are Plotly's. `cargo test
+  triangulate` checks hashes printed by `scripts/triangulate_reference.cjs`
+  (runs the original modules on the same generated points).
 - `state.rs` — `AppState`, `SettingsState`, etc. (settings persisted in
   `%APPDATA%\kroki-deskapp\settings.json`, next to `plugins\` and, like it,
   outside the Tauri identity folder — `plugins::app_dir`).
@@ -1028,7 +1035,9 @@ source, options); a re-render therefore naturally retries errors.
   even patched, vectorize-text cost ~10 ms per distinct label, on the main thread. The
   script also adds a hook to gl-scatter3d's per-(font, text) glyph cache (module 9366):
   `window.__kdVectorizeText(text, font, options, vectorize, pixelRatio)` is asked on a
-  miss. **Nothing is predicted** (`newPlotWithText`): during `newPlot` the hook answers
+  miss. **Nothing is predicted** (`newPlotRust`, `ui/js/plotlyrust.js` — the collect
+  window shared by every part moved to Rust, one `Plotly.redraw` for all): during
+  `newPlot` the hook answers
   `false` (empty label, not cached) and runs **Plotly's own layout** of the label on a
   canvas context that records `fillText` instead of painting (patch 5 stops
   vectorize-text after its layout) — tags, sub/superscripts, `<br>`, `texttemplate`,
@@ -1059,6 +1068,30 @@ source, options); a re-render therefore naturally retries errors.
   emoji and small caps. Measured: 12 350/12 350 runs on WebView2 over 19 fonts/styles,
   all report labels on WebKitGTK 2.50 (Docker, Xvfb) — advance 0.000 px. The journal
   logs one line per figure (built / measured differently, with examples).
+  **mesh3d triangulation in Rust** (3.32.0, `src-tauri/src/triangulate/` +
+  `ui/js/plotlymesh.js`, same engine setting): a `mesh3d` without `i`/`j`/`k` is
+  triangulated by Plotly on the main thread — alpha shape (`alphahull > 0`, exact
+  circumradius of every Delaunay tetrahedron: ~10 s for 4 000 points) or 2D Delaunay
+  (`alphahull < 0`, ~0.6 s for 50 000 points). Patch 6 asks
+  `window.__kdMeshCells(alphahull, delaunayaxis, positions)` first, with the positions
+  Plotly computed (data coordinates × `scene.dataScale`, hence a hook inside `convert`
+  and not a pre-computed `i/j/k`: Delaunay is not invariant under the per-axis scale).
+  Same collect/redraw as the labels; the body goes **binary** (`Float64Array`: serde_json
+  without `float_roundtrip` may not read an `f64` back bit for bit). **Identical by
+  construction**, not by tolerance: same exact predicates, same float operations in the
+  JS order, same stable sorts — Delaunay is not unique on co-circular points (grids),
+  and Plotly draws cells in order (transparency), so only a port gives the same mesh.
+  Upstream quirks reproduced on purpose: only `d + 1` Steiner points survive in
+  `delaunay-triangulate` (the first lifted point overwrites the last), glue facets
+  compared by `simplicial-complex`'s ad-hoc `compareCells`. Where upstream recomputes,
+  the port memoizes (pure functions: Laplace minors shared by Cramer's 6 determinants)
+  and adds a provably safe float filter to the 4D orientation (only its sign is used).
+  4 000-point alpha shape 9.9 s → 0.2 s, 50 000-point Delaunay ~0.56 → 0.19 s (the
+  walk of Plotly's point location, O(n^1.5), must be replayed as is). Checked end to
+  end in Edge on the patched bundle: same cells, `Plotly.toImage` byte-identical.
+  Declined (`null`, Plotly's chain): convex hull (`alphahull = 0`, already fast),
+  non-finite or extreme coordinates (outside 1e-50..1e50, where the exact arithmetic
+  would under/overflow differently).
 - `ui/renderer/` — page of the hidden render webview and its vendored engines.
 - Vendors (`ui/vendor/`, `ui/renderer/vendor/`) are pre-built bundles
   committed to the repo. `vendor/dbml.js` is an esbuild bundle of `@softwaretechnik/dbml-renderer`
@@ -1181,7 +1214,10 @@ vendors carry no version record of their own; the script is it) **and move
 with `npm install --before=NPM_BEFORE`: without it, every run (a crate change
 included) picked up whatever npm had published since, and the npm section
 drifted further from the bundles' real contents at each regeneration. A new
-embedded thing that npm and cargo cannot see goes into `EXTRAS`. The esbuild
+embedded thing that npm and cargo cannot see goes into `EXTRAS`; a vendor
+shipping prebuilt code with its own lockfile into `PREBUILT` (plotly.js's
+`stackgl_modules`: its tree is installed with `npm ci` and listed too — the
+modules ported to Rust say so). The esbuild
 bundles strip legal comments (`--legal-comments=none`): this file is what
 satisfies the notice requirements, not the bundles.
 

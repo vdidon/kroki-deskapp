@@ -283,7 +283,7 @@
   "settings.plugins.hint": "Formati di file, blocchi di diagrammi ed evidenziazione della sintassi aggiuntivi (archivi <code>.kdext</code>).",
   "settings.plugins.label": "Plugin",
   "settings.plugins.manage": "Gestisci plugin…",
-  "settings.plotly_engine.hint": "JS: Plotly svolge tutto il lavoro nella finestra, come in Plotly. Rust: l'applicazione svolge le parti che ha già ripreso, più velocemente; per ora, le etichette di testo delle figure 3D, ciascuna confrontata con la misura del testo fatta dalla finestra (quella che differisce resta disegnata da Plotly). Si applica a ciò che non è ancora disegnato in questa finestra.",
+  "settings.plotly_engine.hint": "JS: Plotly svolge tutto il lavoro nella finestra, come in Plotly. Rust: l'applicazione svolge le parti che ha già ripreso, più velocemente; per ora, le etichette di testo delle figure 3D, ciascuna confrontata con la misura del testo fatta dalla finestra (quella che differisce resta disegnata da Plotly), e la triangolazione delle mesh 3D date come nuvole di punti (gli stessi triangoli di Plotly). Si applica a ciò che non è ancora disegnato in questa finestra.",
   "settings.plotly_engine.js": "JS",
   "settings.plotly_engine.label": "Motore Plotly",
   "settings.plotly_engine.rust": "⚡ Rust (sperimentale)",

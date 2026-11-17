@@ -41,6 +41,14 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
   emoji or small capitals are drawn by Plotly. The setting applies to what
   is not yet drawn in the window. With JS (default), Plotly does all the
   work itself, as before.
+- The Rust Plotly engine also **triangulates 3D meshes given as point
+  clouds** (`mesh3d` without `i`/`j`/`k`): an alpha shape (`alphahull`) of
+  4 000 points no longer freezes the window for 10 seconds (0.2 s, off the
+  window), a 50 000-point surface (`delaunayaxis`) takes a third of the
+  time. The triangles are exactly Plotly's, in the same order: the code is
+  a faithful port of the JavaScript Plotly uses, exact arithmetic included.
+- The third-party licenses now list the WebGL modules built into Plotly
+  (146 packages that were missing).
 
 ## [3.31.0] — 2026-11-16
 

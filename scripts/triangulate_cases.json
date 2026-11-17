@@ -1,0 +1,11 @@
+[
+  { "name": "delaunay_terrain", "gen": "terrain", "n": 3000, "seed": 1, "alpha": -1, "axis": 2 },
+  { "name": "delaunay_axis_x", "gen": "ball", "n": 1500, "seed": 2, "alpha": -1, "axis": 0 },
+  { "name": "delaunay_grid", "gen": "grid", "n": 600, "seed": 3, "alpha": -1, "axis": 2 },
+  { "name": "delaunay_tiny", "gen": "terrain", "n": 3, "seed": 4, "alpha": -1, "axis": 2 },
+  { "name": "alpha_ball", "gen": "ball", "n": 600, "seed": 5, "alpha": 0.3, "axis": 2 },
+  { "name": "alpha_ball_tight", "gen": "ball", "n": 600, "seed": 6, "alpha": 4, "axis": 2 },
+  { "name": "alpha_sphere", "gen": "sphere", "n": 500, "seed": 7, "alpha": 0.8, "axis": 2 },
+  { "name": "alpha_grid", "gen": "grid", "n": 400, "seed": 8, "alpha": 1.5, "axis": 2 },
+  { "name": "alpha_tiny", "gen": "ball", "n": 5, "seed": 9, "alpha": 0.5, "axis": 2 }
+]

@@ -18,6 +18,7 @@ mod plugins;
 mod server;
 mod session;
 mod state;
+mod triangulate;
 mod updates;
 mod watcher;
 
@@ -151,6 +152,7 @@ fn main() {
             commands::take_pending_anchors,
             commands::read_data_file,
             commands::vectorize_text,
+            commands::mesh3d_cells,
             commands::export_html,
             commands::save_session,
             plugins::list_plugins,
