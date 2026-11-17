@@ -747,6 +747,17 @@ function resizePlotlyFigures(viewEl) {
   }
 }
 
+// Window resize: once fitted above, a figure has both a width and a height,
+// and Plotly's own `responsive` handler then does nothing (Plots.resize skips
+// such a layout) — so the app re-fits them itself, once per frame.
+let plotlyResizeFrame = 0;
+window.addEventListener("resize", () => {
+  cancelAnimationFrame(plotlyResizeFrame);
+  plotlyResizeFrame = requestAnimationFrame(() =>
+    resizePlotlyFigures(state.views.get(state.active)?.el),
+  );
+});
+
 // The two zooms compose into a single CSS `zoom` on #views. What distinguishes
 // them is the views' layout width (`--page-zoom`, cf. app.css): the text zoom
 // lets the logical column shrink with the scale (text grows and reflows, a

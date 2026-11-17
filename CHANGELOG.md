@@ -18,6 +18,12 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
   Code added through `post_script` is not run; any other HTML page is shown
   as before.
 
+### Fixed
+- **Plotly figures follow the window's size**: once displayed, a figure
+  kept its width when the window was resized — noticeable in a window
+  narrower than the reading column, or in full width. It now fits the new
+  width at once.
+
 ### Changed
 - **Experimental Rust engine for Plotly** (Settings → « Plotly engine »,
   JS ⟷ ⚡ Rust, JS by default): the parts of Plotly's work the application

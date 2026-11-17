@@ -978,7 +978,10 @@ source, options); a re-render therefore naturally retries errors.
   take Plotly's 450 px — the rule lives on the element (`data-plotly-page` =
   `fill` or a px height, `data-plotly-width` for an author's fixed width) and
   `plotlyPageSize` applies it at render and in `resizePlotlyFigures`
-  (zooms, tab shown). `v.kind` stays `"html"`. None found → iframe. The
+  (window `resize` listener, zooms, tab shown). Why the app listens to
+  `resize` itself, for every figure: once `resizePlotlyFigures` has set both
+  width and height, Plotly's `responsive` handler is a no-op (`Plots.resize`
+  skips a layout with both). `v.kind` stays `"html"`. None found → iframe. The
   format is plotly.py's template (`plotly/io/_html.py`), stable across
   versions but not a contract: a miss falls back to the iframe, no
   regression. `node tests/test_plotly_html.mjs [page.html …]`.
