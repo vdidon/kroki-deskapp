@@ -557,8 +557,13 @@ pub fn open_link(app: AppHandle, window: WebviewWindow, base_dir: String, href: 
 /// `.json` extension only. Plugin reads (imports…)
 /// go through `plugin_read_sibling` (manifest allowlist), which shares the
 /// same confinement via `read_confined`.
+/// `async`: a synchronous command runs on the main thread, which a large file
+/// (read + JSON escaping of the answer) would block. Measured 2026-11-17: the
+/// double parse on the JS side (IPC envelope, then the spec) costs nothing
+/// extra next to a single parse of raw bytes (36 MB: 92 vs 101 ms), so the
+/// answer stays a `String`.
 #[tauri::command]
-pub fn read_data_file(base_dir: String, rel: String) -> Result<String, String> {
+pub async fn read_data_file(base_dir: String, rel: String) -> Result<String, String> {
     if !rel.to_ascii_lowercase().ends_with(".json") {
         return Err(tr!("error.data_file.json_only"));
     }
