@@ -17,6 +17,7 @@ import { newPlotWithText } from "./plotlytext.js";
 /** @typedef {import("../../types/ipc").Anchor} Anchor */
 /** @typedef {import("../../types/vendor").MarkdownItStateBlock} MarkdownItStateBlock */
 /** @typedef {import("../../types/vendor").MarkdownItToken} MarkdownItToken */
+/** @typedef {import("../../types/vendor").MarkdownItRenderRule} MarkdownItRenderRule */
 /** @typedef {import("../../types/vendor").Plotly} Plotly */
 /** @typedef {import("../../types/vendor").PlotlyHTMLElement} PlotlyHTMLElement */
 /** @typedef {import("./sourcehl.js").SourceHighlight} SourceHighlight */
@@ -148,6 +149,9 @@ function parseFrontMatterRows(yaml) {
   return rows;
 }
 
+// Explicit @type on the rule assignments: in a JS file, `obj.rules.x = fn` is
+// read as an expando declaration, so tsc (6.x) gives the arrow no contextual type.
+/** @type {MarkdownItRenderRule} */
 md.renderer.rules.front_matter = (tokens, idx) => {
   const token = tokens[idx];
   const rows = parseFrontMatterRows(token.content);
@@ -253,10 +257,12 @@ function parseDiagramOptions(rest) {
   return opts;
 }
 
+/** @type {MarkdownItRenderRule} */
 const defaultFence =
   md.renderer.rules.fence ||
   ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options));
 
+/** @type {MarkdownItRenderRule} */
 md.renderer.rules.fence = (tokens, idx, options, env, self) => {
   const token = tokens[idx];
   const info = token.info.trim();
