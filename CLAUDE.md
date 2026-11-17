@@ -1020,7 +1020,12 @@ source, options); a re-render therefore naturally retries errors.
   the top of the file): Plotly turns every 3D text label into triangles (vectorize-text),
   and clean-pslg converted every point to `bn.js` rationals and back even with no edge
   crossing, while the 8192×1024 canvas was repainted per label — 4 labelled `scatter3d`
-  figures went 9.3 → 3.6 s, meshes byte-identical. **Re-run the script after updating
+  figures went 9.3 → 3.6 s, meshes byte-identical. Since 3.32.0 it also skips, in the
+  isosurface/volume mesh generation, the tetrahedra and cells that draw nothing before
+  allocating their vertices (patch 7, every engine: a 100³ volume 7.7 → 3.0 s, output
+  hash-identical on 1 000 random traces). A Rust port of that generation was prototyped
+  (bit-identical, ~40× faster) and dropped: synchronous WASM refused, Tauri IPC unfit
+  (38–120 MB of mesh back + the collect/redraw cycle). **Re-run the script after updating
   `plotly.min.js`**: it is idempotent and fails if a pattern is no longer found exactly once.
   **3D labels built in Rust** (3.32.0, `src-tauri/src/glyphs/` + `ui/js/plotlytext.js`),
   **experimental, behind the Plotly engine setting** (`SettingsData::plotly_engine`,

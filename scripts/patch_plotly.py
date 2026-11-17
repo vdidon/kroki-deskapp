@@ -39,6 +39,18 @@ Validated on 2026-10-19: 588 meshes byte-for-byte identical to the original chai
    once it has them); `null` keeps Plotly's triangulation. The app builds the cells in
    Rust (`src-tauri/src/triangulate/`, `ui/js/plotlymesh.js`) — identical to Plotly's,
    order included, checked by `cargo test triangulate`.
+7. **isosurface / volume mesh generation** (`generateIsoMeshes`, isosurface `convert`):
+   each surface level visits every grid cell, and for each of its 5 tetrahedra
+   `tryCreateTetra` allocated the 4 vertices as `[x, y, z, value]` arrays *before* testing
+   their values — ~58 million short-lived arrays for a 100³ volume of 12 levels. While
+   drawing surfaces (not the spaceframe), a tetrahedron whose 4 values are all outside
+   [min, max], or all inside, draws nothing and changes no state: it is now rejected from
+   `data._value` first (`inRange` on the same values). Same one level up, in `addCube`:
+   a cell whose 8 values are all outside, or all inside, has only such tetrahedra.
+   Validated on 2026-11-17: 1 000 random traces (isosurface/volume, patterns, caps,
+   slices, spaceframe, partial fills, reversed / non-uniform grids, Float32Array, NaN),
+   every output array (`_meshX/Y/Z/Intensity/I/J/K`) hash-identical; `newPlot` of a 60³
+   volume 1.85 → 0.84 s, 100³ 7.7 → 3.0 s (the rest is Plotly's generic gl3d path).
 
 Re-run after every update of `plotly.min.js`:
     uv run scripts/patch_plotly.py
@@ -117,6 +129,22 @@ REPLACEMENTS = [
         'else{var kd=e.alphahull!==0&&typeof __kdMeshCells=="function"'
         "?__kdMeshCells(e.alphahull,e.delaunayaxis,i):null;"
         "kd===!1?a=[]:kd?a=kd:e.alphahull===0?a=kDt(i):e.alphahull>0?a=EDt(e.alphahull,i):a=IDt(e.delaunayaxis,i)}",
+    ),
+    # 7. isosurface/volume: reject the tetrahedra (`Le` = tryCreateTetra) and cells
+    #    (`me` = addCube) that draw nothing before allocating their vertices.
+    #    `e` = the trace, `re` = inRange, `a` / `o` = drawingSurface / drawingSpaceframe.
+    (
+        "function Le(St,Tt,dt,Et){var pt=!1,jt=ke(Tt),",
+        "function Le(St,Tt,dt,Et){var kv=e._value,k0=re(kv[Tt[0]],dt,Et),k1=re(kv[Tt[1]],dt,Et),"
+        "k2=re(kv[Tt[2]],dt,Et),k3=re(kv[Tt[3]],dt,Et);"
+        "if(!k0&&!k1&&!k2&&!k3||k0&&k1&&k2&&k3&&!o)return!1;var pt=!1,jt=ke(Tt),",
+    ),
+    (
+        "function me(St,Tt,dt,Et,pt,jt,or,mr,Ar,ei,qr){var jr=!1;",
+        "function me(St,Tt,dt,Et,pt,jt,or,mr,Ar,ei,qr){if(a&&!o){var kv=e._value,"
+        "kn=re(kv[Tt],ei,qr)+re(kv[dt],ei,qr)+re(kv[Et],ei,qr)+re(kv[pt],ei,qr)"
+        "+re(kv[jt],ei,qr)+re(kv[or],ei,qr)+re(kv[mr],ei,qr)+re(kv[Ar],ei,qr);"
+        "if(kn===0||kn===8)return!1}var jr=!1;",
     ),
 ]
 

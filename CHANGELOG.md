@@ -19,6 +19,10 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
   as before.
 
 ### Fixed
+- **3D isosurfaces and volumes draw twice as fast or more**, whatever the
+  Plotly engine: a 100³ volume took about 8 seconds with the window frozen,
+  now about 3; a 60³ one, 1.9 → 0.8 s. Plotly no longer prepares the parts
+  of the grid where nothing is drawn. The figures are exactly the same.
 - **Plotly figures follow the window's size**: once displayed, a figure
   kept its width when the window was resized — noticeable in a window
   narrower than the reading column, or in full width. It now fits the new
