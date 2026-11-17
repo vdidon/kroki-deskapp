@@ -18,7 +18,9 @@ Three sources, each read from what is actually distributed:
   the registry runs) and its whole production dependency tree is listed — the
   vendored files are bundles, their dependencies are inside them. That tree is
   resolved as npm saw it on `NPM_BEFORE` (`npm install --before`), not today:
-  a run after a crate change leaves the npm section unchanged.
+  a run after a crate change leaves the npm section unchanged. A package that
+  ships prebuilt code with its own lockfile (`PREBUILT`: plotly.js's
+  `stackgl_modules`) also gets that tree listed, as locked (`npm ci`).
 - **Everything else** (`EXTRAS`): the embedded jars, whose license files are
   read from the jar itself, and code compiled into a bundle that npm cannot see
   (Go runtime in d2, Graphviz in its WASM, ClojureScript in bytefield-svg).
@@ -79,6 +81,28 @@ NPM = [
     ("@unified-latex/unified-latex-util-parse", "1.8.4", "plugins/latex-doc/vendor/unified-latex.esm.js"),
     ("@unified-latex/unified-latex-util-print-raw", "1.8.4", "plugins/latex-doc/vendor/unified-latex.esm.js"),
 ]
+
+# Packages of `NPM` that ship prebuilt code with its own lockfile, invisible to
+# `npm install`: subfolder → where the named packages of that tree end up.
+# plotly.js bundles `stackgl_modules` (its WebGL traces and 3D geometry); the
+# mesh3d triangulation part of it is also ported to Rust (src-tauri/src/triangulate/).
+_PORTED = "in ui/vendor/plotly.min.js; ported to Rust in src-tauri/src/triangulate/"
+PREBUILT = {
+    "plotly.js": ("stackgl_modules", {name: _PORTED for name in (
+        "alpha-complex", "alpha-shape", "boundary-cells", "cell-orientation",
+        "circumcenter", "circumradius", "compare-cell", "compare-oriented-cell",
+        "delaunay-triangulate", "dup", "incremental-convex-hull",
+        "reduce-simplicial-complex", "robust-compress", "robust-determinant",
+        "robust-linear-solve", "robust-orientation", "robust-scale", "robust-sum",
+        "simplicial-complex", "simplicial-complex-boundary", "two-product",
+        "two-sum", "uniq",
+    )}),
+}
+
+# Declared license fields that are not SPDX identifiers, and packages declaring
+# none whose license is stated elsewhere (README).
+LICENSE_IDS = {"zlib": "Zlib", "BOOST": "BSL-1.0", "Apache 2.0": "Apache-2.0"}
+UNDECLARED = {"numeric": "MIT"}  # README: "distributed under the MIT license"
 
 PLANTUML_CREDITS = """\
 PlantUML is free software; you can redistribute it and/or modify it under the
@@ -418,44 +442,64 @@ def npm_packages(work: Path, spdx: Spdx) -> list[Component]:
         run(["npm", "install", "--ignore-scripts", "--omit=dev", "--no-audit",
              "--no-fund", "--loglevel=error", f"--before={NPM_BEFORE}",
              f"{name}@{version}"], folder)
-        lock = json.loads((folder / "node_modules" / ".package-lock.json").read_text(encoding="utf-8"))
-        for path, entry in lock["packages"].items():
-            if not path or entry.get("dev") or entry.get("link"):
-                continue
-            directory = folder / path
-            manifest = json.loads((directory / "package.json").read_text(encoding="utf-8"))
-            key = (manifest["name"], manifest["version"])
-            top = manifest["name"] == name
-            if key in packages:
-                if top:
-                    packages[key].shipped = shipped
-                continue
-            license = manifest.get("license") or ""
-            if isinstance(license, dict):
-                license = license.get("type", "")
-            if not license and isinstance(manifest.get("licenses"), list):
-                license = " OR ".join(l.get("type", "") for l in manifest["licenses"])
-            repo = manifest.get("repository") or ""
-            if isinstance(repo, dict):
-                repo = repo.get("url", "")
-            repo = re.sub(r"^git\+|\.git$", "", repo).replace("git://", "https://")
-            if repo and not repo.startswith("http"):
-                repo = f"https://github.com/{repo.removeprefix('github:')}"
-            author = manifest.get("author") or ""
-            if isinstance(author, dict):
-                author = author.get("name", "")
-            author = re.sub(r"\s*[<(][^>)]*[>)]", "", author)
-            comp = Component(
-                "npm package", manifest["name"], manifest["version"],
-                "" if license.startswith("SEE LICENSE") else license,
-                repo or f"https://www.npmjs.com/package/{manifest['name']}/v/{manifest['version']}",
-                shipped if top else "",
-            )
-            resolve_texts(comp, directory, author, spdx)
-            if not comp.license:
-                comp.license = "see license text"
-            packages[key] = comp
+        collect_tree(folder, {name: shipped}, packages, spdx)
+        prebuilt = PREBUILT.get(name)
+        if prebuilt:
+            sub, sub_shipped = prebuilt
+            # A package shipping prebuilt code: its own lockfile names what the
+            # prebuilt bundle contains, invisible to the install above.
+            tree = work / f"{folder.name}-{sub}"
+            tree.mkdir()
+            for f in ("package.json", "package-lock.json"):
+                shutil.copy(folder / "node_modules" / name / sub / f, tree / f)
+            print(f"  npm ci {name}/{sub}")
+            run(["npm", "ci", "--ignore-scripts", "--omit=dev", "--no-audit",
+                 "--no-fund", "--loglevel=error"], tree)
+            collect_tree(tree, sub_shipped, packages, spdx)
     return sorted(packages.values(), key=lambda c: (c.name.lower(), c.version))
+
+
+def collect_tree(folder: Path, shipped_as: dict[str, str], packages: dict, spdx: Spdx) -> None:
+    """Every production package installed in `folder`, once per (name, version);
+    `shipped_as` = where the named ones end up in the repository."""
+    lock = json.loads((folder / "node_modules" / ".package-lock.json").read_text(encoding="utf-8"))
+    for path, entry in lock["packages"].items():
+        if not path or entry.get("dev") or entry.get("link"):
+            continue
+        directory = folder / path
+        manifest = json.loads((directory / "package.json").read_text(encoding="utf-8"))
+        key = (manifest["name"], manifest["version"])
+        shipped = shipped_as.get(manifest["name"], "")
+        if key in packages:
+            if shipped:
+                packages[key].shipped = shipped
+            continue
+        license = manifest.get("license") or ""
+        if isinstance(license, dict):
+            license = license.get("type", "")
+        if not license and isinstance(manifest.get("licenses"), list):
+            license = " OR ".join(l.get("type", "") for l in manifest["licenses"])
+        license = LICENSE_IDS.get(license, license) or UNDECLARED.get(manifest["name"], "")
+        repo = manifest.get("repository") or ""
+        if isinstance(repo, dict):
+            repo = repo.get("url", "")
+        repo = re.sub(r"^git\+|\.git$", "", repo).replace("git://", "https://")
+        if repo and not repo.startswith("http"):
+            repo = f"https://github.com/{repo.removeprefix('github:')}"
+        author = manifest.get("author") or ""
+        if isinstance(author, dict):
+            author = author.get("name", "")
+        author = re.sub(r"\s*[<(][^>)]*[>)]", "", author)
+        comp = Component(
+            "npm package", manifest["name"], manifest["version"],
+            "" if license.startswith("SEE LICENSE") else license,
+            repo or f"https://www.npmjs.com/package/{manifest['name']}/v/{manifest['version']}",
+            shipped,
+        )
+        resolve_texts(comp, directory, author, spdx)
+        if not comp.license:
+            comp.license = "see license text"
+        packages[key] = comp
 
 
 def extras(spdx: Spdx) -> list[Component]:
