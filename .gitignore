@@ -11,7 +11,7 @@ src-tauri/file-icons/
 # bundled-plugins.default.txt) and what the xtask generates from it (see bundled.rs)
 bundled-plugins.txt
 src-tauri/wix/plugins.generated.wxs
-src-tauri/tauri.deb.generated.json
+src-tauri/tauri.linux-packages.generated.json
 src-tauri/linux/kroki-desk.generated.xml
 # Build artifacts (AppImage copied by scripts/linux_appimage_build.sh, etc.)
 dist/

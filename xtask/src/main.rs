@@ -10,6 +10,12 @@
 //!                          via the same tauri-cli, then publication into dist/.
 //!   cargo build-deb      → `xtask deb`      : Debian/Ubuntu package (.deb) via
 //!                          the same tauri-cli, then publication into dist/.
+//!   cargo build-rpm      → `xtask rpm`      : Fedora/openSUSE/RHEL package (.rpm),
+//!                          same mechanism.
+//!   cargo build-linux-packages → `xtask linux-packages`: both, one compilation
+//!                          and one bundling run. (The Arch package is derived
+//!                          from the .deb in an Arch container, outside the
+//!                          xtask: scripts/linux_pacman_build.sh.)
 //!   (no alias)           → `xtask bundled`  : generates only the files derived
 //!                          from the plugin bundling strategy (bundled.rs).
 //!
@@ -22,7 +28,7 @@
 //!
 //! Bundling is enabled by configuration overlays
 //! (src-tauri/tauri.appimage.conf.json, src-tauri/tauri.msi.conf.json,
-//! src-tauri/tauri.deb.conf.json):
+//! src-tauri/tauri.linux-packages.conf.json):
 //! tauri.conf.json keeps bundle.active=false, so `cargo build --release` still
 //! only produces the bare binary. Extra arguments to the aliases are forwarded
 //! to the underlying command (`cargo build` / `tauri build`).
@@ -33,6 +39,7 @@ use std::path::{Path, PathBuf};
 use std::process::{exit, Command};
 
 mod bundled;
+mod elf;
 mod icons;
 #[cfg(windows)]
 mod msi_lang;
@@ -49,12 +56,14 @@ fn main() {
         "appimage" => build_appimage(&extra),
         "msi" => build_msi(&extra),
         "msi-merge" => merge_msi(),
-        "deb" => build_deb(&extra),
+        "deb" => build_linux_packages(&["deb"], &extra),
+        "rpm" => build_linux_packages(&["rpm"], &extra),
+        "linux-packages" => build_linux_packages(&bundled::LINUX_FORMATS, &extra),
         "bundled" => gen_bundled(),
         other => {
             eprintln!(
-                "xtask: unknown subcommand \"{other}\" \
-                 (expected: build | appimage | msi | msi-merge | deb | bundled)"
+                "xtask: unknown subcommand \"{other}\" (expected: build | appimage | \
+                 msi | msi-merge | deb | rpm | linux-packages | bundled)"
             );
             exit(2);
         }
@@ -70,7 +79,7 @@ fn gen_bundled() {
     let plugins = bundled::load(&repo, "bundled");
     bundled::stage_icons(&repo, &plugins, "bundled");
     bundled::write_wix_fragment(&repo, &plugins, "bundled");
-    let overlay = bundled::write_deb_overlay(&repo, &plugins, "bundled");
+    let overlay = bundled::write_linux_overlay(&repo, &plugins, "bundled");
     eprintln!(
         "bundled: src-tauri/wix/plugins.generated.wxs + {} + src-tauri/file-icons/",
         overlay.display()
@@ -277,52 +286,104 @@ fn merge_msi() {
     );
 }
 
-/// `cargo build-deb`: Debian/Ubuntu package via tauri-cli, then publication into
-/// dist/. The src-tauri/tauri.deb.conf.json overlay enables bundling, declares
-/// the MIME types and the .desktop file template; `bundled::write_deb_overlay`
-/// completes it with the bundled plugins (per the bundled.rs strategy) in a
-/// generated copy, the only one passed to tauri build. tauri.conf.json keeps
-/// bundle.active=false.
-fn build_deb(extra: &[String]) {
+/// `cargo build-deb` / `build-rpm` / `build-linux-packages`: the installed Linux
+/// packages via tauri-cli, then publication into dist/. `formats` ⊆
+/// `bundled::LINUX_FORMATS`. The src-tauri/tauri.linux-packages.conf.json
+/// overlay enables bundling, declares the MIME types, the .desktop template
+/// and the scripts; `bundled::write_linux_overlay` completes it with the
+/// bundled plugins (per the bundled.rs strategy) in a generated copy, the only
+/// one passed to tauri. tauri.conf.json keeps bundle.active=false.
+///
+/// Two phases instead of a plain `tauri build`, because the dependencies are
+/// read from the binary (see `elf.rs`) and must be known before bundling:
+/// `tauri build --no-bundle` compiles, then `tauri bundle` packages that same
+/// binary with, as a second `--config`, the computed dependencies (Tauri
+/// merges the configurations in order; the arrays are replaced, which is why
+/// the tracked overlay declares no `depends` of its own).
+fn build_linux_packages(formats: &[&str], extra: &[String]) {
+    let cmd = match formats {
+        [one] => format!("build-{one}"),
+        _ => "build-linux-packages".to_string(),
+    };
     if !cfg!(target_os = "linux") {
         eprintln!(
-            "build-deb: the .deb package can only be built on Linux (the bundler \
-             sets Unix permissions there and assembles the ar archive) — run on a \
-             Linux machine/container (see CLAUDE.md § \"Linux builds\"). From \
-             Windows: python build_dist.py --deb-only, which goes through Docker."
+            "{cmd}: the Linux packages can only be built on Linux (the bundlers \
+             set Unix permissions there) — run on a Linux machine/container (see \
+             CLAUDE.md § \"Linux builds\"). From Windows: python build_dist.py \
+             --deb-only / --rpm-only, which go through Docker."
         );
         exit(1);
     }
+    let cmd = cmd.as_str();
 
     let repo = repo_root();
-    let plugins = bundled::load(&repo, "build-deb");
-    bundled::stage(&repo, &plugins, "build-deb");
-    let overlay = bundled::write_deb_overlay(&repo, &plugins, "build-deb");
+    let plugins = bundled::load(&repo, cmd);
+    bundled::stage(&repo, &plugins, cmd);
+    let overlay = bundled::write_linux_overlay(&repo, &plugins, cmd);
 
     let cli = ensure_tauri_cli(&repo);
     run_or_die(
         Command::new(&cli)
-            .args(["tauri", "build", "--config"])
+            .args(["tauri", "build", "--no-bundle", "--config"])
             .arg(&overlay)
             .args(extra)
             .current_dir(&repo),
-        "build-deb: bundling failed",
+        &format!("{cmd}: build failed"),
+    );
+
+    let binary = target_dir(&repo).join("release").join(BIN_NAME);
+    let needs = elf::read(&binary, cmd);
+    let floor = elf::glibc_floor(&needs).unwrap_or_else(|| {
+        die(&format!(
+            "{cmd}: no GLIBC_ symbol version in {}",
+            binary.display()
+        ))
+    });
+    let requires = elf::rpm_requires(&needs);
+    eprintln!(
+        "{cmd}: glibc ≥ {floor}; rpm Requires: {}",
+        requires.join(", ")
+    );
+    // tauri-cli appends libwebkit2gtk-4.1-0 / libgtk-3-0 (and their sonames for
+    // the rpm) to whatever is declared here.
+    let deps = serde_json::json!({ "bundle": { "linux": {
+        "deb": { "depends": [format!("libc6 (>= {floor})")] },
+        "rpm": { "depends": requires },
+    }}});
+
+    run_or_die(
+        Command::new(&cli)
+            .args([
+                "tauri",
+                "bundle",
+                "--bundles",
+                &formats.join(","),
+                "--config",
+            ])
+            .arg(&overlay)
+            .arg("--config")
+            .arg(deps.to_string())
+            .current_dir(&repo),
+        &format!("{cmd}: bundling failed"),
     );
 
     let version = read_version(&repo);
     let arch = env::consts::ARCH;
     let tag = linux_tag();
-    let bundle_dir = target_dir(&repo).join("release/bundle/deb");
-    let built = find_bundle(&bundle_dir, &version, ".deb");
-    // Suffixed with the distro tag like the other Linux artifacts: the declared
-    // dependencies are portable, but the binary's glibc floor is that of the
-    // building machine — the distributable remains the -debian12.
-    publish_dist(
-        &repo,
-        &built,
-        &format!("{BIN_NAME}-{version}-linux-{arch}-{tag}.deb"),
-        &format!("{BIN_NAME}-linux-{arch}-{tag}.deb"),
-    );
+    for format in formats {
+        let bundle_dir = target_dir(&repo).join("release/bundle").join(format);
+        let built = find_bundle(&bundle_dir, &version, &format!(".{format}"));
+        // Suffixed with the distro tag like the other Linux artifacts: the
+        // declared dependencies are portable, but the binary's glibc floor is
+        // that of the building machine — the distributable remains the
+        // -debian12, whatever the target distribution (an .rpm included).
+        publish_dist(
+            &repo,
+            &built,
+            &format!("{BIN_NAME}-{version}-linux-{arch}-{tag}.{format}"),
+            &format!("{BIN_NAME}-linux-{arch}-{tag}.{format}"),
+        );
+    }
 }
 
 /// Tag of the building distro (`debian12`, `ubuntu24.04`, `arch`…), from

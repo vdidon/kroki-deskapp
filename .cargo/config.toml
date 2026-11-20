@@ -7,6 +7,8 @@
 #   cargo build-appimage  → Linux AppImage (auto-installs tauri-cli if missing, via xtask/)
 #   cargo build-msi       → Windows MSI installer (WiX v3, same tauri-cli, via xtask/)
 #   cargo build-deb       → Debian/Ubuntu package (Linux only, same tauri-cli, via xtask/)
+#   cargo build-rpm       → Fedora/openSUSE/RHEL package (Linux only, same tauri-cli, via xtask/)
+#   cargo build-linux-packages → both, one compilation (Linux only, via xtask/)
 #   cargo lint-app        → clippy
 #   cargo fmt-app         → rustfmt
 #
@@ -19,8 +21,8 @@
 # tauri-cli locally (xtask/target/tools/, one-shot) if it is neither there nor
 # on the PATH, then runs `tauri build --config src-tauri/tauri.<target>.conf.json` —
 # the overlay enables bundling without touching tauri.conf.json (see CLAUDE.md
-# §§ "Linux builds" and "Windows installer (MSI)"). build-msi and build-deb
-# require the plugin archives shipped in dist/ — they embed them
+# §§ "Linux builds" and "Windows installer (MSI)"). build-msi and the Linux
+# packages require the plugin archives shipped in dist/ — they embed them
 # (python build_dist.py --plugins-only).
 [alias]
 run-app = "run --manifest-path src-tauri/Cargo.toml"
@@ -28,5 +30,7 @@ build-app = "run --quiet --manifest-path xtask/Cargo.toml -- build"
 build-appimage = "run --quiet --manifest-path xtask/Cargo.toml -- appimage"
 build-msi = "run --quiet --manifest-path xtask/Cargo.toml -- msi"
 build-deb = "run --quiet --manifest-path xtask/Cargo.toml -- deb"
+build-rpm = "run --quiet --manifest-path xtask/Cargo.toml -- rpm"
+build-linux-packages = "run --quiet --manifest-path xtask/Cargo.toml -- linux-packages"
 lint-app = "clippy --manifest-path src-tauri/Cargo.toml"
 fmt-app = "fmt --manifest-path src-tauri/Cargo.toml"

@@ -8,3 +8,6 @@
 # trailing CR (`Exec=kroki_deskapp %F\r`).
 *.sh text eol=lf
 *.desktop text eol=lf
+# Sourced by bash (makepkg) in the Arch container: a CR would end up in every
+# value (`pkgrel=1\r` is rejected).
+PKGBUILD text eol=lf

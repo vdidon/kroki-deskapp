@@ -16,10 +16,15 @@
 #   #  downloaded only once — otherwise GitHub ends up rate-limiting with a 429)
 #   docker run --rm -v ${PWD}:/app -v kroki_target:/target -v kroki_cargo:/usr/local/cargo/registry \
 #     -v kroki_cache:/root/.cache kroki-linux-build bash /app/scripts/linux_appimage_build.sh
-#   # Debian/Ubuntu package (Tauri bundler, tauri.deb.conf.json overlay) → dist/:
-#   # (no tool downloaded, hence no cache volume to mount)
+#   # Linux packages .deb + .rpm (Tauri bundler, tauri.linux-packages.conf.json
+#   # overlay; dependencies read from the binary with readelf, from build-essential's
+#   # binutils) → dist/ (no tool downloaded, hence no cache volume to mount;
+#   # arguments `deb` / `rpm` to build only one):
 #   docker run --rm -v ${PWD}:/app -v kroki_target:/target -v kroki_cargo:/usr/local/cargo/registry \
-#     kroki-linux-build bash /app/scripts/linux_deb_build.sh
+#     kroki-linux-build bash /app/scripts/linux_packages_build.sh
+#   # (The Arch package is derived from that .deb in the official archlinux:base-devel
+#   #  image, see scripts/linux_pacman_build.sh; installation tests on stock distribution
+#   #  images, see scripts/linux_install_test.sh.)
 #   # Runtime test of the produced AppImage (instead of the debug binary):
 #   docker run --rm -e APP="/app/dist/Kroki Desk_<version>_amd64.AppImage" \
 #     -v ${PWD}:/app -v kroki_target:/target -v kroki_cargo:/usr/local/cargo/registry \

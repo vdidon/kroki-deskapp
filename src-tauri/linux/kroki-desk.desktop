@@ -1,5 +1,6 @@
-# Handlebars template of the .deb package's .desktop file (bundle.linux.deb.desktopTemplate
-# of src-tauri/tauri.deb.conf.json). It replaces the Tauri bundler's for a single
+# Handlebars template of the Linux packages' .desktop file (bundle.linux.deb and
+# bundle.linux.rpm .desktopTemplate of src-tauri/tauri.linux-packages.conf.json;
+# the Arch package inherits it from the .deb). It replaces the Tauri bundler's for a single
 # reason, but a decisive one: the default template writes `Exec={{exec}}` **without an
 # argument flag**, so the launcher has nowhere to pass the file —
 # double-clicking a document would open the empty application. `%F` (list of local paths,
@@ -14,7 +15,14 @@ Type=Application
 Version=1.5
 Name={{name}}
 GenericName=Markdown viewer
+GenericName[de]=Markdown-Betrachter
+GenericName[es]=Visor de Markdown
 GenericName[fr]=Visionneuse Markdown
+GenericName[it]=Visualizzatore Markdown
+GenericName[ja]=Markdown ビューアー
+GenericName[ko]=Markdown 뷰어
+GenericName[pt_BR]=Visualizador de Markdown
+GenericName[zh_CN]=Markdown 查看器
 {{#if comment}}
 Comment={{comment}}
 {{/if}}

@@ -1,0 +1,50 @@
+# Arch Linux package of Kroki Desk — the Arch counterpart of the .deb and the
+# .rpm. Built by scripts/linux_pacman_build.sh in an archlinux:base-devel
+# container, never by hand: the values below come from its environment.
+#
+# The package is DERIVED FROM THE .deb, not rebuilt: its data.tar is unpacked
+# as is into $pkgdir. Same binary (bookworm glibc, which Arch, rolling, always
+# exceeds), same resources (bundled-plugins/ and example-plugins/ per the
+# bundling strategy), same .desktop with %F, same MIME package and hicolor
+# icons — parity with the .deb by construction, and no Tauri bundler for
+# pacman to wait for. Two differences only, written below: the
+# `package-format` marker (read by the update check to offer the
+# .pkg.tar.zst), and the bundled-plugins/ folder declared here — pacman owns
+# empty directories, so no install script has to create and remove it.
+#
+# No .install either: the MIME database, the applications index and the icon
+# cache are refreshed by the alpm hooks of shared-mime-info,
+# desktop-file-utils and gtk-update-icon-cache, which is the Arch way. They
+# are declared as dependencies (Arch has no "Recommends"): without them a
+# double-click on a .kdws would find no handler.
+#
+# KD_DEPENDS = the packages owning the binary's DT_NEEDED libraries, resolved
+# by `pacman -F` at build time (see the script): never a hand-kept list.
+
+pkgname=kroki-desk
+pkgver="${KD_PKGVER:?set by scripts/linux_pacman_build.sh}"
+pkgrel=1
+pkgdesc="Markdown viewer with Kroki diagram rendering (mermaid, plantuml, graphviz, d2…), all engines embedded"
+arch=(x86_64 aarch64)
+url="https://github.com/vdidon/kroki-deskapp"
+license=(MIT)
+# shellcheck disable=SC2206 # word splitting intended: package names, no spaces
+depends=(${KD_DEPENDS:?set by scripts/linux_pacman_build.sh}
+    shared-mime-info desktop-file-utils hicolor-icon-theme xdg-utils)
+optdepends=(
+    'java-runtime: PlantUML, C4-PlantUML and ditaa diagrams'
+    'texlive-binextra: TikZ figures (latex, dvisvgm)'
+    'texlive-pictures: TikZ figures (PGF/TikZ)'
+    'texlive-fontsrecommended: TikZ figures text (Latin Modern)'
+)
+source=("${KD_DEB:?set by scripts/linux_pacman_build.sh}")
+noextract=("${KD_DEB}")
+sha256sums=(SKIP)
+# Already stripped by the release profile; no debug package to split.
+options=(!strip !debug)
+
+package() {
+    bsdtar -xOf "${srcdir}/${KD_DEB}" 'data.tar.*' | bsdtar -xf - -C "${pkgdir}"
+    install -d "${pkgdir}/usr/lib/Kroki Desk/bundled-plugins"
+    printf 'pacman\n' > "${pkgdir}/usr/lib/Kroki Desk/package-format"
+}

@@ -35,8 +35,10 @@ cargo build-appimage
 # Windows MSI installer (Windows only; requires the .kdext files in dist/)
 cargo build-msi
 
-# Debian/Ubuntu package (Linux only; requires the .kdext files in dist/)
-cargo build-deb
+# Linux packages .deb + .rpm, one compilation (Linux only; requires the .kdext
+# files in dist/) — or build-deb / build-rpm for one. The Arch package is
+# derived from the .deb by scripts/linux_pacman_build.sh (Arch container).
+cargo build-linux-packages
 ```
 
 The aliases forward arguments (`cargo run-app -- --flag`) and target the crate
@@ -44,12 +46,12 @@ via `--manifest-path`: `src-tauri` remains a standalone package (release profile
 `target/` folder unchanged). Raw equivalent if needed: add `--manifest-path
 src-tauri/Cargo.toml` to the cargo command, or use the old form `cd src-tauri && cargo …`.
 
-`build-app`, `build-appimage`, `build-msi` and `build-deb` go through the `xtask/`
+`build-app`, `build-appimage`, `build-msi` and the Linux packages go through the `xtask/`
 crate which,
 after the build, **publishes the artifact into `dist/`** (gitignored): name suffixed
 with the version (`kroki_deskapp-<version>.exe`, `kroki_deskapp-<version>.msi`,
 `kroki_deskapp-<version>-linux-<arch>-<distro>`,
-`…-linux-<arch>-<distro>.AppImage`, `…-linux-<arch>-<distro>.deb`
+`…-linux-<arch>-<distro>.AppImage`, `…-linux-<arch>-<distro>.{deb,rpm,pkg.tar.zst}`
 — `<distro>` = tag of the building distro,
 read from `/etc/os-release`: `debian12` for the container, `ubuntu24.04`… ; a
 native build and a Docker build therefore never overwrite each other in `dist/`) paired
@@ -272,20 +274,58 @@ offer a per-user MSI without entirely replacing `wix.template`.
 
 The first build downloads WiX 3 into `%LOCALAPPDATA%\tauri`.
 
-### Debian/Ubuntu package (.deb)
+### Linux packages (.deb, .rpm, Arch) (3.32.0)
 
-`cargo build-deb` (Linux only — the bundler sets Unix permissions there and
-assembles the `ar` archive) produces `dist/kroki_deskapp-<version>-linux-<arch>-<distro>.deb`
-+ twin. Same pattern as the AppImage and the MSI: the xtask bootstraps `tauri-cli`
-if needed, copies the `.kdext` via `bundled::stage`, generates
-`src-tauri/tauri.deb.generated.json` (the tracked `tauri.deb.conf.json` completed
-with the plugins: merging Tauri configs **replaces** arrays, a partial overlay
-would erase the native `fileAssociations`) then delegates to
-`tauri build --config` on that file. The distributable is the one
-built in the container (`bash /app/scripts/linux_deb_build.sh`, no tool
-downloaded hence no cache volume): the distro tag in the name says so.
+Three installed packages with **the same content**: `.deb` (Debian/Ubuntu),
+`.rpm` (Fedora, openSUSE, RHEL 10 + EPEL), `.pkg.tar.zst` (Arch). Target =
+the **current** distributions, not the old ones (decided 2026-11-20).
 
-It is the Linux counterpart of the MSI, but **the two mechanisms have almost nothing in
+`cargo build-linux-packages` (Linux only — the bundlers set Unix permissions;
+`build-deb` / `build-rpm` for one) produces
+`dist/kroki_deskapp-<version>-linux-<arch>-<distro>.{deb,rpm}` + twins. Same
+pattern as the AppImage and the MSI: the xtask bootstraps `tauri-cli` if
+needed, copies the `.kdext` via `bundled::stage`, generates
+`src-tauri/tauri.linux-packages.generated.json` (the tracked
+`tauri.linux-packages.conf.json` completed with the plugins: merging Tauri
+configs **replaces** arrays, a partial overlay would erase the native
+`fileAssociations`; the generated files — MIME package, icons — go into
+`linux.deb.files` **and** `linux.rpm.files`) then runs in **two phases**:
+`tauri build --no-bundle`, then `xtask/src/elf.rs` reads the binary
+(`readelf`) and `tauri bundle --bundles deb,rpm` packages it with the
+dependencies as a second `--config` (see the `depends` bullet). The
+distributable is the one built in the container
+(`bash /app/scripts/linux_packages_build.sh [deb] [rpm]`, no tool downloaded
+hence no cache volume): the distro tag in the name says so — `debian12` even
+on the `.rpm`, it names the binary's build, and `updates::Format::matches`
+relies on the shared `-linux-<arch>-` pattern.
+
+The **Arch package** is not a Tauri bundle (the bundler has no pacman
+target): `scripts/linux_pacman_build.sh`, in the official
+`archlinux:base-devel` image, unpacks the `.deb`'s `data.tar` into
+`$pkgdir` with `src-tauri/linux/PKGBUILD` (`makepkg` as an unprivileged
+user) — parity with the `.deb` by construction. Its `depends` = the Arch
+packages owning the binary's `DT_NEEDED` (`pacman -F`, files DB synced at
+each build: never a hand-kept list) + `shared-mime-info desktop-file-utils
+hicolor-icon-theme xdg-utils` (Arch has no Recommends). No `.install`: the
+alpm hooks of those packages refresh the caches, and pacman owns the empty
+`bundled-plugins/` declared by `package()`. Derived **per channel** from the
+`.deb` of the same run (`--skip-deb` requires `--skip-pacman`).
+
+**Which package is installed** — needed by the update check — is a
+`package-format` file next to `bundled-plugins/` (`deb` / `rpm` / `pacman`,
+tracked `linux/package-format.{deb,rpm}`, written by the PKGBUILD for Arch).
+Tauri's own `bundle_type()` (binary patched by the bundler) was not used: the
+Arch package reuses the `.deb`'s binary, a single mechanism beats two. A
+`.deb` from before 3.32.0 has no marker → read as `deb`.
+
+`scripts/linux_install_test.sh` (`build_dist.py --test-install`, matrix
+`INSTALL_MATRIX`) installs each package on stock images of the current
+distributions with their own manager, weak dependencies forced on
+(containers turn them off), checks libraries / `%F` / MIME and applications
+caches / icons / marker / `bundled-plugins/`, uninstalls and checks nothing
+is left. It is the only proof that the `Requires` resolve on a given distro.
+
+They are the Linux counterpart of the MSI, but **the two mechanisms have almost nothing in
 common** — most of what follows explains how.
 
 - **No plugin selection page, and there cannot be one.** A
@@ -348,16 +388,30 @@ common** — most of what follows explains how.
   by dpkg as root**: their line endings must stay LF, which
   `.gitattributes` enforces (a `#!/bin/sh\r` makes configuration fail without saying
   why).
-- **`depends: ["libc6 (>= 2.36)"]`** is added by hand. Tauri already pushes
-  `libwebkit2gtk-4.1-0` and `libgtk-3-0` without being asked (both
-  install on Debian 12 and Ubuntu 24.04, where `libgtk-3-0t64` *provides* the
-  old name), but it does **not** call `dpkg-shlibdeps`: without a declared
-  glibc floor, the package would install on Ubuntu 22.04 only to crash at
-  launch. `2.36` is bookworm's glibc, hence the container's — a native
-  build on a more recent distro produces a package that **under-declares** its
-  floor: one more reason to distribute only the `-debian12`.
+- **The dependencies are read from the binary** (`elf.rs`, 3.32.0). tauri-cli
+  pushes `libwebkit2gtk-4.1-0` / `libgtk-3-0` (deb) and their two sonames
+  (rpm) without being asked (the deb names install on Debian 12 and Ubuntu
+  24.04, where `libgtk-3-0t64` *provides* the old name), but neither bundler
+  calls `dpkg-shlibdeps` / rpm's find-requires: no glibc floor, none of the
+  other libraries (fontconfig since the Rust 3D labels, libsoup, dbus…).
+  Without the floor, a package installs on an older distro only to crash at
+  launch. So the xtask declares: `.deb` → `libc6 (>= <highest GLIBC_ needed>)`
+  (the rest comes with libwebkit2gtk); `.rpm` → `<soname>()(64bit)` per
+  `DT_NEEDED` + per library its highest symbol version
+  (`libc.so.6(GLIBC_2.35)(64bit)`) — capabilities, hence the same `.rpm` for
+  Fedora and openSUSE whose package names differ. Measured, not guessed: the
+  tracked `libc6 (>= 2.36)` of before was bookworm's version, the 3.31.0
+  binary only needed 2.35. A native build on a recent distro declares its own
+  (higher) floor: one more reason to distribute only the `-debian12`.
+- **rpm scripts** (`linux/rpm-post.sh`, `rpm-postun.sh`) are not the deb
+  ones: rpm passes a count (`%postun` `$1` = 0 erase / 1 upgrade, run by the
+  **old** package after the new one's `%post`), dpkg a verb. The rpm bundler
+  owns no directory but the resource folder: `%postun` rmdirs
+  `bundled-plugins/`, `example-plugins/` and the parent on erase. Fedora and
+  openSUSE file triggers already refresh the caches; same guarded redundancy
+  as on the deb side.
 
-The package is **per-machine** (`/usr/bin`, `/usr/lib`); plugins, settings and
+The packages are **per-machine** (`/usr/bin`, `/usr/lib`); plugins, settings and
 sessions stay in `~/.config/kroki-deskapp` and survive
 uninstallation — this is also why plugin seeding happens at the first
 launch of each user, and not at install time.
@@ -377,21 +431,25 @@ claude.ai's import format; no version of its own, it takes the app's), the
 `manifest.json`, junctions to other repos included), the host's native binary
 (`cargo build-app` — exe on Windows, Linux binary on Linux), the **MSI
 installer**, then the Docker steps: build of the `kroki-linux-build` image, AppImage,
-bare Linux binary and **`.deb` package** → `dist/`, each versioned + unversioned
-twin.
+bare Linux binary, **`.deb` + `.rpm` packages** (one container run) and the
+**Arch package** derived from that `.deb` (`archlinux:base-devel`) → `dist/`,
+each versioned + unversioned twin.
 
 Each step is removed by its `--skip-…` (`--skip-skill`, `--skip-plugins`,
-`--skip-native`, `--skip-msi`, `--skip-appimage`, `--skip-binary`, `--skip-deb`)
+`--skip-native`, `--skip-msi`, `--skip-appimage`, `--skip-binary`, `--skip-deb`,
+`--skip-rpm`, `--skip-pacman`)
 or isolated by its `--…-only` (`--skill-only`, `--native-only`, `--plugins-only`,
-`--msi-only`, `--deb-only`,
+`--msi-only`, `--deb-only`, `--rpm-only`, `--pacman-only` (keeps the `.deb`),
 combinable — union of the kept steps); added to these are `--skip-image-build`, `--compile-only`
-(Linux cargo build for verification only, no artifact) and `--test` (headless
+(Linux cargo build for verification only, no artifact), `--test` (headless
 Xvfb runtime test via `scripts/linux_runtime_run.sh`, incompatible with the
-`--…-only`). Two dependencies between steps: the MSI is **skipped outright outside
+`--…-only`) and `--test-install` (installation test of the run's packages on
+the current distributions, see § « Linux packages »). Three dependencies between steps: the MSI is **skipped outright outside
 Windows** (WiX v3 does not run there — error only if `--msi-only` requires it),
-and MSI as well as `.deb` embed the `.kdext`, so `--skip-plugins` makes them
+the Arch package needs the `.deb` of the same run, and the MSI as well as the
+Linux packages embed the `.kdext`, so `--skip-plugins` makes them
 reuse those already in `dist/` (useful to re-run an installer without
-re-packing) instead of removing them from the bundle. The `.deb` goes through Docker
+re-packing) instead of removing them from the bundle. The packages go through Docker
 even on a Linux host: the distributable is the bookworm one. Since the
 Linux artifacts are suffixed with the build distro tag (see § « Commands »),
 native and Docker coexist in `dist/` on a Linux host; the distributable
@@ -426,11 +484,13 @@ Docker image (`docker run` commands in the header of
   **distributable** AppImage is built in the container (bookworm glibc =
   broad compatibility): built on a recent machine, it embeds its own
   glibc/libs and will not run on older systems.
-- **`.deb` package** — `cargo build-deb`, see § « Debian/Ubuntu package (.deb) ».
+- **Installed packages** (`.deb`, `.rpm`, Arch) — `cargo build-linux-packages`
+  + `scripts/linux_pacman_build.sh`, see § « Linux packages ».
   Same semi-dynamic binary as the first mode, but installed
   (`/usr/bin` + `/usr/lib`), with the file associations, the shipped
   plugins and a clean uninstall. `sudo apt install ./<package>.deb` —
-  **not** `dpkg -i`, which resolves no dependencies.
+  **not** `dpkg -i`, which resolves no dependencies; `dnf install ./…rpm`,
+  `zypper install --allow-unsigned-rpm ./…rpm`, `pacman -U …pkg.tar.zst`.
 
 ### Tests (webview driving, requires the running app)
 
@@ -693,12 +753,13 @@ source, options); a re-render therefore naturally retries errors.
   of `Cargo.toml`, single source) and compares its tag to the version. Nothing
   is downloaded by the app: two links opened in the browser, the release page
   and the asset matching the installation (`updates::Format`: the
-  `bundled-plugins` folder, created by both installers, means MSI on Windows /
-  `.deb` on Linux; otherwise portable `.exe`, `$APPIMAGE` → AppImage, bare
-  binary), picked from the API's `assets` by name suffix — a renamed artifact
+  `bundled-plugins` folder, created by every installer, means MSI on Windows /
+  a package on Linux, which one read from the `package-format` file next to it
+  (`deb`/`rpm`/`pacman`, absent = `deb`); otherwise portable `.exe`,
+  `$APPIMAGE` → AppImage, bare binary), picked from the API's `assets` by name suffix — a renamed artifact
   in `publish_dist` must stay matched there — with the release page as
   fallback; only `…/releases/download/` URLs of the repo are accepted. The
-  Tauri updater was ruled out: no portable exe nor `.deb`, and the MSI is
+  Tauri updater was ruled out: no portable exe nor Linux packages, and the MSI is
   rewritten by `msi_lang` after `tauri build`, which would invalidate its
   signature. Automatic check at each window's boot (`ui/js/updates.js`),
   but the backend lets through only the first of the process, at most once a
@@ -1157,9 +1218,9 @@ touching the host or writing a plugin. Operational summary:
 - **Plugins shipped with the installer** (3.16.0, spec §9.5): the MSI embeds the
   `.kdext` of the plugins of the bundling strategy (see § « Windows installer
   (MSI) ») and lets the user check those to install (default: `latex-doc`
-  checked, the three examples unchecked). The `.deb` embeds the same and retains
-  the checked ones, being unable to ask the question (see § « Debian/Ubuntu
-  package (.deb) »).
+  checked, the three examples unchecked). The Linux packages embed the same and
+  retain the checked ones, being unable to ask the question (see § « Linux
+  packages (.deb, .rpm, Arch) »).
   The checked ones land in `resource_dir()/bundled-plugins/`, whence
   `plugins::seed_bundled` installs and updates them at
   startup, **before** `plugins::init()` so that the first scan sees the final
@@ -1179,7 +1240,7 @@ touching the host or writing a plugin. Operational summary:
   `pack_plugin.py`, mandatory there — the build fails without it), and
   `plugins.rs` includes it with `include_bytes!`, same three rules. Hence both
   installers create the folder **even empty** (MSI `CreateFolder`, `.deb`
-  `postinst`): an installer that retained nothing must not get it anyway.
+  `postinst`, rpm `%post`, Arch `package()`): an installer that retained nothing must not get it anyway.
   A `latex-doc` change thus reaches the binary at the next build
   (`rerun-if-changed` on the folder) — still no app bump for it alone.
   Unchecking a plugin **does not uninstall** one already present:

@@ -45,7 +45,7 @@ Grab the files from the [latest release](https://github.com/vdidon/kroki-deskapp
 | Platform | Portable | Installed |
 | --- | --- | --- |
 | Windows 10/11 | `kroki_deskapp-<version>.exe` | `kroki_deskapp-<version>.msi` |
-| Linux x86_64 | `…-linux-x86_64-debian12.AppImage` | `…-linux-x86_64-debian12.deb` |
+| Linux x86_64 | `…-linux-x86_64-debian12.AppImage` | `.deb` (Debian, Ubuntu…), `.rpm` (Fedora, openSUSE, RHEL 10), `.pkg.tar.zst` (Arch…) |
 
 The portable binaries are a single file, with no installation and no admin
 rights. The installers add a menu entry, a clean uninstall, the bundled
@@ -55,11 +55,14 @@ added to "Open with" for the formats it reads natively (Markdown, HTML…), and
 each installed plugin brings the associations for its own formats. Each
 format gets its own icon in the file explorer.
 
-The `.deb` is installed with **apt**, which resolves dependencies (`dpkg -i`
-does not):
+The Linux packages are installed with the distribution's package manager,
+which resolves the dependencies:
 
 ```bash
-sudo apt install ./kroki_deskapp-<version>-linux-x86_64-debian12.deb
+sudo apt install ./kroki_deskapp-<version>-linux-x86_64-debian12.deb          # Debian, Ubuntu
+sudo dnf install ./kroki_deskapp-<version>-linux-x86_64-debian12.rpm          # Fedora (RHEL 10: EPEL first)
+sudo zypper install --allow-unsigned-rpm ./kroki_deskapp-<version>-linux-x86_64-debian12.rpm  # openSUSE
+sudo pacman -U kroki_deskapp-<version>-linux-x86_64-debian12.pkg.tar.zst      # Arch
 ```
 
 Details — plugin selection in the MSI, silent installation, per-platform
@@ -337,7 +340,7 @@ are chosen there too.
   latest release and, if it is newer, shows a notification with two links,
   opened in the browser: **Download** — the file matching this installation
   (`.msi` if installed by the MSI, `.exe` for the portable binary, `.deb`,
-  `.AppImage` or bare binary on Linux; the release page if none matches) —
+  `.rpm`, Arch package, `.AppImage` or bare binary on Linux; the release page if none matches) —
   and **Release notes**. Nothing is installed automatically. The Information
   dialog offers the same check on demand.
 
@@ -391,7 +394,7 @@ python build_dist.py     # all the version's artifacts → dist/
 
 `build_dist.py` (Python 3.10+, no dependencies) is the reference way to
 produce a release: skill, plugins, native binary, MSI on Windows, then AppImage,
-Linux binary and `.deb` via Docker. Each step is removed with its `--skip-…`
+Linux binary and the `.deb`, `.rpm` and Arch packages via Docker. Each step is removed with its `--skip-…`
 or isolated with its `--…-only`.
 
 Details — per-platform prerequisites, options, artifact naming, plugins

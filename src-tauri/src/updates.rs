@@ -61,16 +61,22 @@ enum Format {
     Msi,
     PortableExe,
     Deb,
+    Rpm,
+    Pacman,
     AppImage,
     LinuxBinary,
 }
 
 impl Format {
-    /// The `bundled-plugins` folder is created by both installers (MSI,
-    /// the `.deb`'s `postinst`) and absent from portable formats — the same
-    /// signal as the seeding of shipped plugins (`plugins::bundled_plugins_dir`).
+    /// The `bundled-plugins` folder is created by every installer (MSI, the
+    /// Linux packages) and absent from portable formats — the same signal as
+    /// the seeding of shipped plugins (`plugins::bundled_plugins_dir`). On
+    /// Linux, which package it was is written next to it by the package
+    /// itself (`package-format`: `deb`, `rpm`, `pacman`); a `.deb` from
+    /// before that file carries none.
     fn detect(app: &AppHandle) -> Option<Format> {
-        let installed = plugins::bundled_plugins_dir(app).is_some_and(|d| d.is_dir());
+        let dir = plugins::bundled_plugins_dir(app);
+        let installed = dir.as_ref().is_some_and(|d| d.is_dir());
         if cfg!(windows) {
             Some(if installed {
                 Format::Msi
@@ -79,7 +85,10 @@ impl Format {
             })
         } else if cfg!(target_os = "linux") {
             Some(if installed {
-                Format::Deb
+                let marker = dir
+                    .and_then(|d| Some(d.parent()?.join("package-format")))
+                    .and_then(|p| std::fs::read_to_string(p).ok());
+                Format::linux_package(marker.as_deref())
             } else if std::env::var_os("APPIMAGE").is_some() {
                 Format::AppImage
             } else {
@@ -87,6 +96,15 @@ impl Format {
             })
         } else {
             None
+        }
+    }
+
+    /// Installed Linux package, from the content of its `package-format`.
+    fn linux_package(marker: Option<&str>) -> Format {
+        match marker.map(str::trim) {
+            Some("rpm") => Format::Rpm,
+            Some("pacman") => Format::Pacman,
+            _ => Format::Deb,
         }
     }
 
@@ -102,8 +120,15 @@ impl Format {
             Format::Msi => name.ends_with(".msi"),
             Format::PortableExe => name.ends_with(".exe"),
             Format::Deb => linux && name.ends_with(".deb"),
+            Format::Rpm => linux && name.ends_with(".rpm"),
+            Format::Pacman => linux && name.ends_with(".pkg.tar.zst"),
             Format::AppImage => linux && name.ends_with(".AppImage"),
-            Format::LinuxBinary => linux && !name.ends_with(".deb") && !name.ends_with(".AppImage"),
+            Format::LinuxBinary => {
+                linux
+                    && ![".deb", ".rpm", ".pkg.tar.zst", ".AppImage"]
+                        .iter()
+                        .any(|ext| name.ends_with(ext))
+            }
         }
     }
 }
@@ -222,6 +247,8 @@ mod tests {
             format!("kroki_deskapp-3.27.0-linux-{arch}-debian12"),
             format!("kroki_deskapp-3.27.0-linux-{arch}-debian12.AppImage"),
             format!("kroki_deskapp-3.27.0-linux-{arch}-debian12.deb"),
+            format!("kroki_deskapp-3.27.0-linux-{arch}-debian12.rpm"),
+            format!("kroki_deskapp-3.27.0-linux-{arch}-debian12.pkg.tar.zst"),
             "kroki_deskapp-3.27.0.exe".to_string(),
             "kroki_deskapp-3.27.0.msi".to_string(),
         ];
@@ -274,7 +301,18 @@ mod tests {
         );
         assert_eq!(file(Format::LinuxBinary), Some(linux.clone()));
         assert_eq!(file(Format::Deb), Some(format!("{linux}.deb")));
+        assert_eq!(file(Format::Rpm), Some(format!("{linux}.rpm")));
+        assert_eq!(file(Format::Pacman), Some(format!("{linux}.pkg.tar.zst")));
         assert_eq!(file(Format::AppImage), Some(format!("{linux}.AppImage")));
+    }
+
+    #[test]
+    fn paquet_linux_selon_le_marqueur() {
+        assert_eq!(Format::linux_package(Some("rpm\n")), Format::Rpm);
+        assert_eq!(Format::linux_package(Some("pacman\n")), Format::Pacman);
+        assert_eq!(Format::linux_package(Some("deb\n")), Format::Deb);
+        // .deb from before the marker.
+        assert_eq!(Format::linux_package(None), Format::Deb);
     }
 
     #[test]

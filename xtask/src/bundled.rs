@@ -1,4 +1,5 @@
-//! Plugin bundling strategy for the installers (MSI, .deb).
+//! Plugin bundling strategy for the installers (MSI, .deb, .rpm and the Arch
+//! package, which is derived from the .deb).
 //!
 //! Source: `bundled-plugins.txt` at the repository root (gitignored — the
 //! selection specific to a workstation or a distribution), otherwise
@@ -11,7 +12,7 @@
 //!
 //! ```text
 //! # comment
-//! latex-doc  on      ← checked (MSI) / installed at first launch (.deb)
+//! latex-doc  on      ← checked (MSI) / installed at first launch (Linux packages)
 //! csv-tables         ← bundled, unchecked / merely dropped alongside
 //! ```
 //!
@@ -25,11 +26,12 @@
 //! Four outputs, all gitignored and regenerated on every build:
 //! - `src-tauri/bundled-plugins/`: the retained archives (see `stage`);
 //! - `src-tauri/file-icons/`: the file-type icons, native and plugins, as
-//!   `.ico` (MSI) and hicolor PNGs (.deb) (see `stage_icons`, `icons.rs`);
+//!   `.ico` (MSI) and hicolor PNGs (Linux packages) (see `stage_icons`, `icons.rs`);
 //! - `src-tauri/wix/plugins.generated.wxs`: `PLUGIN_*` properties, components
 //!   of the archives and of their associations, selection page (see `wix_fragment`);
-//! - `src-tauri/tauri.deb.generated.json` + `src-tauri/linux/kroki-desk.generated.xml`:
-//!   the complete .deb overlay and the shared-mime-info package (see `deb_overlay`).
+//! - `src-tauri/tauri.linux-packages.generated.json` +
+//!   `src-tauri/linux/kroki-desk.generated.xml`: the complete .deb/.rpm overlay
+//!   and the shared-mime-info package (see `write_linux_overlay`).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -377,7 +379,7 @@ pub fn stage_icons(repo: &Path, plugins: &[Plugin], cmd: &str) {
     }
 }
 
-/// Icons the .deb installs, by freedesktop name: the application's two own
+/// Icons the Linux packages install, by freedesktop name: the application's two own
 /// types, then one per extension of an installed (`on`) plugin that gets a
 /// Kroki Desk-specific MIME type. Standard types (`text/x-tex`,
 /// `text/markdown`…) keep the theme's icon: the package does not own them.
@@ -654,26 +656,32 @@ fn wix_text(s: &str) -> String {
 }
 
 // --------------------------------------------------------------------------- //
-// .deb
+// Linux packages (.deb, .rpm — and the Arch package, derived from the .deb)
 // --------------------------------------------------------------------------- //
 
-/// Writes the complete .deb overlay (`src-tauri/tauri.deb.generated.json`) and
-/// the shared-mime-info package (`src-tauri/linux/kroki-desk.generated.xml`);
-/// returns the overlay's path, to pass to `tauri build --config`.
+/// Writes the complete Linux packages overlay
+/// (`src-tauri/tauri.linux-packages.generated.json`) and the shared-mime-info
+/// package (`src-tauri/linux/kroki-desk.generated.xml`); returns the overlay's
+/// path, to pass to `tauri build --config`.
 ///
-/// The overlay is the tracked `tauri.deb.conf.json` completed, not a second
-/// overlay: merging Tauri configurations replaces arrays instead of
+/// The overlay is the tracked `tauri.linux-packages.conf.json` completed, not a
+/// second overlay: merging Tauri configurations replaces arrays instead of
 /// concatenating them, so a partial `fileAssociations` would erase those of the
 /// native formats.
 ///
-/// With no selection page possible (see CLAUDE.md § "Debian/Ubuntu package
-/// (.deb)"), the choice is expressed by the destination: `on` plugins go in
-/// `bundled-plugins/` (installed at first launch by
-/// `plugins::seed_bundled`), the others in `example-plugins/`, which nothing
-/// reads. Only the former get associations.
-pub fn write_deb_overlay(repo: &Path, plugins: &[Plugin], cmd: &str) -> PathBuf {
+/// One overlay for both formats: the resources and the associations are
+/// bundle-wide settings, and the files (MIME package, icons) are written into
+/// the `files` of `linux.deb` **and** `linux.rpm` — their only difference is the
+/// `package-format` marker each section carries in the tracked file.
+///
+/// With no selection page possible (see CLAUDE.md § "Linux packages"), the
+/// choice is expressed by the destination: `on` plugins go in
+/// `bundled-plugins/` (installed at first launch by `plugins::seed_bundled`),
+/// the others in `example-plugins/`, which nothing reads. Only the former get
+/// associations.
+pub fn write_linux_overlay(repo: &Path, plugins: &[Plugin], cmd: &str) -> PathBuf {
     let tauri = repo.join("src-tauri");
-    let base = tauri.join("tauri.deb.conf.json");
+    let base = tauri.join("tauri.linux-packages.conf.json");
     let mut conf: Value = fs::read_to_string(&base)
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
@@ -736,24 +744,45 @@ pub fn write_deb_overlay(repo: &Path, plugins: &[Plugin], cmd: &str) -> PathBuf 
     let mime_out = tauri.join("linux/kroki-desk.generated.xml");
     fs::write(&mime_out, generated)
         .unwrap_or_else(|e| die(&format!("{cmd}: cannot write {}: {e}", mime_out.display())));
-    let files = &mut conf["bundle"]["linux"]["deb"]["files"];
-    files["/usr/share/mime/packages/kroki-desk.xml"] = json!("linux/kroki-desk.generated.xml");
+
+    let mut files = serde_json::Map::new();
+    files.insert(
+        "/usr/share/mime/packages/kroki-desk.xml".into(),
+        json!("linux/kroki-desk.generated.xml"),
+    );
     // Icons of our own MIME types (written by `stage_icons`), in the hicolor
-    // theme: the `<icon name>` of the package above resolves there, and
-    // postinst refreshes its cache.
+    // theme: the `<icon name>` of the package above resolves there, and the
+    // install scripts / triggers refresh its cache.
     for (name, img) in linux_icons(repo, plugins, cmd) {
         for n in icons::HICOLOR_SIZES.iter().filter(|&&n| n <= img.width()) {
-            files[format!("/usr/share/icons/hicolor/{n}x{n}/mimetypes/{name}.png")] =
-                json!(format!("file-icons/linux/{n}x{n}/{name}.png"));
+            files.insert(
+                format!("/usr/share/icons/hicolor/{n}x{n}/mimetypes/{name}.png"),
+                json!(format!("file-icons/linux/{n}x{n}/{name}.png")),
+            );
         }
     }
+    for format in LINUX_FORMATS {
+        let section = &mut conf["bundle"]["linux"][format]["files"];
+        let Some(own) = section.as_object_mut() else {
+            die(&format!(
+                "{cmd}: bundle.linux.{format}.files missing from {}",
+                base.display()
+            ))
+        };
+        // The tracked entries (package-format marker) stay; the MIME package
+        // replaces the tracked, non-generated one.
+        own.extend(files.clone());
+    }
 
-    let out = tauri.join("tauri.deb.generated.json");
-    let text = serde_json::to_string_pretty(&conf).expect("serializing the .deb overlay");
+    let out = tauri.join("tauri.linux-packages.generated.json");
+    let text = serde_json::to_string_pretty(&conf).expect("serializing the Linux packages overlay");
     fs::write(&out, text + "\n")
         .unwrap_or_else(|e| die(&format!("{cmd}: cannot write {}: {e}", out.display())));
     out
 }
+
+/// The formats the Tauri bundler builds from the overlay above.
+pub const LINUX_FORMATS: [&str; 2] = ["deb", "rpm"];
 
 #[cfg(test)]
 mod tests {

@@ -8,6 +8,18 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
 ## [3.32.0] — 2026-11-16
 
 ### Added
+- **Packages for Fedora, openSUSE, RHEL and Arch Linux**: next to the `.deb`,
+  an `.rpm` (Fedora, openSUSE Tumbleweed and Leap 16, RHEL/AlmaLinux/Rocky 10
+  with EPEL) and an Arch Linux package (`.pkg.tar.zst`, Arch and its
+  derivatives). They install exactly what the `.deb` installs — menu entry,
+  file associations and file-type icons, bundled plugins, clean uninstall —
+  through the distribution's own package manager, which fetches the
+  dependencies. Their dependencies, the `.deb`'s glibc floor included, are
+  now read from the application itself, so a system that could not run it
+  refuses the package instead of installing an application that crashes at
+  launch. The update check offers the file matching the installed package,
+  and the menu entry's description is translated into the nine languages of
+  the interface.
 - **Plotly HTML exports open, interactive and offline**: a page written by
   plotly.py (`fig.write_html`, `plotly.io.to_html`) used to show blank, since
   it loads Plotly from the internet and draws with a script. Its figures are

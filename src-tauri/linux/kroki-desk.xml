@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Kroki Desk's shared-mime-info package, laid down by the .deb in
-  /usr/share/mime/packages/ (bundle.linux.deb.files) and merged into the MIME
-  database by update-mime-database (dpkg trigger of shared-mime-info, backed up
-  by the postinst — cf. linux/postinst.sh).
+  Kroki Desk's shared-mime-info package, laid down by the Linux packages
+  (.deb, .rpm, Arch) in /usr/share/mime/packages/ (bundle.linux.*.files) and
+  merged into the MIME database by update-mime-database (dpkg trigger, rpm
+  file trigger or alpm hook of shared-mime-info, backed up by the install
+  scripts — cf. linux/postinst.sh, linux/rpm-post.sh).
 
   This file only carries the native formats: the xtask derives
   linux/kroki-desk.generated.xml from it (gitignored), completed with the types

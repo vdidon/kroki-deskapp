@@ -22,11 +22,15 @@ in xtask/src/main.rs):
     kroki_deskapp-<version>-linux-x86_64-debian12 — via the Docker image;
   - the standalone AppImage (GTK/WebKitGTK embedded, bundled by tauri-cli):
     kroki_deskapp-<version>-linux-x86_64-debian12.AppImage — via the Docker image;
-  - the Debian/Ubuntu package, Linux counterpart of the MSI (cargo build-deb,
-    overlay src-tauri/tauri.deb.conf.json):
-    kroki_deskapp-<version>-linux-x86_64-debian12.deb — via the Docker image,
-    even on a Linux host: the distributable package is the one built on
-    bookworm, whose glibc floor is the lowest.
+  - the installed Linux packages, Linux counterparts of the MSI, all with the
+    same content (menu entry, file associations and icons, bundled plugins):
+    the Debian/Ubuntu .deb and the Fedora/openSUSE/RHEL .rpm (cargo
+    build-linux-packages, overlay src-tauri/tauri.linux-packages.conf.json,
+    one compilation for both), then the Arch Linux package derived from the
+    .deb (makepkg in the archlinux:base-devel image):
+    kroki_deskapp-<version>-linux-x86_64-debian12.{deb,rpm,pkg.tar.zst} —
+    via Docker even on a Linux host: the distributable packages carry the
+    binary built on bookworm, whose glibc floor is the lowest.
 
 Every Linux artifact is suffixed with the distro that built it (tag read from
 /etc/os-release by the xtask: debian12 for the container, ubuntu24.04 for an
@@ -39,36 +43,41 @@ neither delay nor prevent a cheap artifact: the skill and the plugins (a few
 hundred ms, neither cargo nor Docker), then the native binary, then the MSI, and only then
 the Docker steps.
 
-The MSI and the .deb embed the plugins' .kdext: their build fails if the
+The MSI and the Linux packages embed the plugins' .kdext: their build fails if the
 archives are missing from dist/. --skip-plugins therefore makes them reuse
 those of a previous build, it does not remove them from the installer.
 
-Distribution channel (--channel): only the MSI and the .deb depend on the
-plugin bundling strategy (see xtask/src/bundled.rs), hence on the channel.
+Distribution channel (--channel): only the installers (MSI and Linux
+packages) depend on the plugin bundling strategy (see xtask/src/bundled.rs),
+hence on the channel.
   - local (default): bundled-plugins.txt if it exists, otherwise
     bundled-plugins.default.txt — the workstation's selection;
   - public: bundled-plugins.default.txt, even if a bundled-plugins.txt exists.
 The chosen strategy is imposed on the xtask (KROKI_BUNDLED_PLUGINS variable,
-also passed to the .deb container). On the public channel, each produced
+also passed to the packages container). On the public channel, each produced
 artifact is also copied into dist/public/<version>/ — exactly what is to be
 uploaded: binaries, installers, and only the .kdext of its strategy.
 dist/ at the root is overwritten by the last build, whatever its channel;
 dist/public/ only receives public builds. --channel all does both in one
-pass: binaries and AppImage once (they embed no plugin), MSI and .deb built
+pass: binaries and AppImage once (they embed no plugin), installers built
 twice, public first — dist/ therefore ends up on the local channel's
-installers. After the MSI and the .deb, the archives actually embedded
+installers. After the MSI and the .deb/.rpm, the archives actually embedded
 (src-tauri/bundled-plugins/) are compared with the strategy: any mismatch
-stops the script.
+stops the script (the Arch package takes its plugins from the checked .deb).
 
 Docker builds go through the kroki-linux-build image (running Docker daemon
-required, unless --skip-binary --skip-appimage --skip-deb). The headless
-runtime test (Xvfb + local Kroki API) is optional (--test).
+required, unless --skip-binary --skip-appimage --skip-deb --skip-rpm
+--skip-pacman). The headless runtime test (Xvfb + local Kroki API) is optional
+(--test), as is the installation test of the packages on current
+distributions (--test-install: Debian, Ubuntu LTS and latest, Fedora,
+openSUSE Tumbleweed and Leap, AlmaLinux = RHEL, Arch — see INSTALL_MATRIX).
 
 Examples:
     python build_dist.py                            # all artifacts
     python build_dist.py --test                     # same + headless test
-    python build_dist.py --skip-msi --skip-deb      # without the installers
-    python build_dist.py --skip-native --skip-appimage --skip-msi --skip-deb
+    python build_dist.py --skip-msi --skip-deb --skip-rpm --skip-pacman
+                                                    # without the installers
+    python build_dist.py --skip-native --skip-appimage --skip-msi --skip-deb --skip-rpm --skip-pacman
                                                     # just the bare Linux binary
     python build_dist.py --list                     # available steps, builds nothing
     python build_dist.py --native-only              # just the native binary (no Docker; alias --exe-only)
@@ -77,6 +86,9 @@ Examples:
     python build_dist.py --msi-only                 # just the .kdext + the MSI (no Docker)
     python build_dist.py --msi-only --skip-plugins  # just the MSI, .kdext from dist/ reused
     python build_dist.py --deb-only                 # just the .kdext + the .deb (Docker)
+    python build_dist.py --rpm-only --pacman-only   # .kdext + .deb + .rpm + Arch package (Docker)
+    python build_dist.py --deb-only --rpm-only --pacman-only --test-install
+                                                    # all Linux packages, installed on every distribution
     python build_dist.py --native-only --msi-only   # native binary + .kdext + MSI (no Docker)
     python build_dist.py --compile-only             # Linux compile check only
     python build_dist.py --channel public           # public channel artifacts
@@ -105,7 +117,7 @@ COMMON_VOLUMES = [
 ]
 
 # The steps, in execution order. Each has a --skip-<step>.
-STEPS = ("skill", "plugins", "native", "msi", "appimage", "binary", "deb")
+STEPS = ("skill", "plugins", "native", "msi", "appimage", "binary", "deb", "rpm", "pacman")
 
 # Each --<x>-only: the step it isolates (the one whose --skip- would
 # contradict it) and the set of steps it keeps. --compile-only keeps none:
@@ -116,7 +128,32 @@ ONLY_MODES = {
     "plugins_only": ("plugins", {"plugins"}),
     "msi_only": ("msi", {"plugins", "msi"}),
     "deb_only": ("deb", {"plugins", "deb"}),
+    "rpm_only": ("rpm", {"plugins", "rpm"}),
+    # The Arch package is derived from the .deb of the same run.
+    "pacman_only": ("pacman", {"plugins", "deb", "pacman"}),
     "compile_only": (None, set()),
+}
+
+# Suffixes (Path.suffix) of the Linux artifacts other than the bare binary,
+# which shares their prefix: excluded when looking the binary up in dist/.
+PACKAGE_SUFFIXES = (".AppImage", ".deb", ".rpm", ".zst")
+
+# Arch Linux image that derives the .pkg.tar.zst from the .deb (makepkg,
+# pacman -F): the official one, nothing to build.
+ARCH_IMAGE = "archlinux:base-devel"
+
+# --test-install: current distributions on which each package is installed,
+# checked and uninstalled (scripts/linux_install_test.sh). Moving tags on
+# purpose ("latest", "rolling"): the target is the distributions of the day.
+INSTALL_MATRIX = {
+    "deb": ("debian:stable", "ubuntu:latest", "ubuntu:rolling"),
+    "rpm": (
+        "fedora:latest",
+        "registry.opensuse.org/opensuse/tumbleweed:latest",
+        "registry.opensuse.org/opensuse/leap:16.0",
+        "almalinux:10",  # = RHEL 10 / Rocky 10; WebKitGTK 4.1 from EPEL
+    ),
+    "pacman": ("archlinux:latest",),
 }
 
 # Plugin bundling strategies (see xtask/src/bundled.rs).
@@ -314,7 +351,11 @@ def main() -> None:
     parser.add_argument("--skip-binary", action="store_true",
                         help="do not extract the bare Linux binary into dist/")
     parser.add_argument("--skip-deb", action="store_true",
-                        help="do not build the Debian/Ubuntu .deb package")
+                        help="do not build the Debian/Ubuntu .deb package (requires --skip-pacman: the Arch package is derived from it)")
+    parser.add_argument("--skip-rpm", action="store_true",
+                        help="do not build the Fedora/openSUSE/RHEL .rpm package")
+    parser.add_argument("--skip-pacman", action="store_true",
+                        help="do not build the Arch Linux .pkg.tar.zst package")
     parser.add_argument("--skill-only", action="store_true",
                         help="pack only the Claude Code skill (no cargo, no Docker)")
     parser.add_argument("--native-only", "--exe-only", action="store_true",
@@ -325,12 +366,18 @@ def main() -> None:
                         help="build only the plugins and the MSI (no Docker)")
     parser.add_argument("--deb-only", action="store_true",
                         help="build only the plugins and the .deb (Docker required)")
+    parser.add_argument("--rpm-only", action="store_true",
+                        help="build only the plugins and the .rpm (Docker required)")
+    parser.add_argument("--pacman-only", action="store_true",
+                        help="build only the plugins, the .deb and the Arch package derived from it (Docker required)")
     parser.add_argument("--compile-only", action="store_true",
                         help="just a check `cargo build` (debug) in the container, no artifact")
     parser.add_argument("--channel", choices=(*CHANNELS, "all"), default="local",
                         help="distribution channel: plugin bundling strategy of the MSI/.deb; public = also copies into dist/public/<version>/; all = public then local, installers built twice (default: local)")
     parser.add_argument("--test", action="store_true",
                         help="after the build, headless runtime test on the AppImage (or the bare binary if --skip-appimage)")
+    parser.add_argument("--test-install", action="store_true",
+                        help="after the build, install / check / uninstall each Linux package built by this run on current distributions (see INSTALL_MATRIX; Docker, network)")
     args = parser.parse_args()
 
     if args.list:
@@ -338,6 +385,10 @@ def main() -> None:
         for step in STEPS:
             print(f"  {step}")
         return
+
+    if not args.skip_pacman and args.skip_deb:
+        parser.error("the Arch package is derived from the .deb of the same run: "
+                     "--skip-deb requires --skip-pacman")
 
     # Recorded before the --*-only options force the other skips, so that the
     # "skipped" messages name the option actually typed.
@@ -390,6 +441,8 @@ def main() -> None:
         or not args.skip_binary
         or not args.skip_appimage
         or not args.skip_deb
+        or not args.skip_rpm
+        or not args.skip_pacman
         or args.test
     )
 
@@ -435,7 +488,7 @@ def main() -> None:
         skipped("Plugins", "plugins")
     else:
         pack_plugins()
-    if public and not (args.skip_plugins and args.skip_msi and args.skip_deb):
+    if public and not (args.skip_plugins and args.skip_msi and args.skip_deb and args.skip_rpm):
         collect_plugins(public[2], release_dir)
     if nothing_left("plugins"):
         return
@@ -449,7 +502,7 @@ def main() -> None:
         say("== Native build (cargo build-app, LTO release: allow ~2 min) ==")
         run(["cargo", "build-app"])
         native = (newest(f"kroki_deskapp-{version}.exe") if IS_WINDOWS
-                  else newest(f"kroki_deskapp-{version}-linux-*", (".AppImage", ".deb")))
+                  else newest(f"kroki_deskapp-{version}-linux-*", PACKAGE_SUFFIXES))
         if native is None:
             sys.exit(f"Build finished but no native binary for version {version} found in dist/.")
         collect(native, release_dir)
@@ -518,7 +571,7 @@ def main() -> None:
         # AppImage — any native build on the same host is older).
         candidates = sorted(
             (p for p in (REPO_ROOT / "dist").glob(f"kroki_deskapp-{version}-linux-*")
-             if p.suffix not in (".AppImage", ".deb")),
+             if p.suffix not in PACKAGE_SUFFIXES),
             key=lambda p: p.stat().st_mtime,
             reverse=True,
         )
@@ -543,25 +596,70 @@ def main() -> None:
         collect(appimage, release_dir)
         say(f"== AppImage built: {appimage} ==", "32")
 
-    # The .deb last of the Linux artifacts: it reruns a release build, which is
-    # then a no-op if the AppImage or the bare binary has just compiled, and its
-    # publication must not slip into the artifact lookups above (the package
-    # name has the same prefix as the bare binary's).
-    if args.skip_deb:
-        skipped(".deb package", "deb")
-    else:
-        for name, rel, ids, channel_dir in per_channel(".deb package"):
-            say("== Building the Debian/Ubuntu package (cargo build-deb) ==")
+    # The installed packages last of the Linux artifacts: they rerun a release
+    # build (with the packages overlay, hence a real one), and their
+    # publication must not slip into the artifact lookups above (same prefix
+    # as the bare binary's). The .deb and the .rpm come out of one container
+    # run (one compilation); the Arch package is then derived from that .deb
+    # in an Arch container — per channel, since the .deb embeds its plugins.
+    formats = [f for f in ("deb", "rpm") if not getattr(args, f"skip_{f}")]
+    built_packages: dict[str, Path] = {}
+    if not args.skip_pacman and not args.skip_image_build:
+        say(f"== Pulling the {ARCH_IMAGE} image ==")
+        run(["docker", "pull", "--quiet", ARCH_IMAGE])
+    for fmt in ("deb", "rpm", "pacman"):
+        if getattr(args, f"skip_{fmt}"):
+            skipped(f".{fmt} package" if fmt != "pacman" else "Arch package", fmt)
+    if formats:
+        for name, rel, ids, channel_dir in per_channel("Linux packages"):
+            say(f"== Building the Linux packages: {', '.join('.' + f for f in formats)} ==")
             run(["docker", "run", "--rm", *COMMON_VOLUMES,
                  "-e", f"{STRATEGY_ENV}={rel}",
-                 IMAGE_NAME, "bash", "/app/scripts/linux_deb_build.sh"])
-            check_staged(ids, f".deb ({name})")
-            deb = newest(f"kroki_deskapp-{version}-linux-*.deb")
-            if deb is None:
-                sys.exit(f"Build finished but no .deb package for version {version} found in dist/.")
-            collect(deb, channel_dir)
-            say(f"== .deb package: dist/{deb.name} ==", "32")
-        say("   (install: sudo apt install ./<package>.deb — apt resolves dependencies, dpkg -i does not)", "90")
+                 IMAGE_NAME, "bash", "/app/scripts/linux_packages_build.sh", *formats])
+            check_staged(ids, f"Linux packages ({name})")
+            for fmt in formats:
+                package = newest(f"kroki_deskapp-{version}-linux-*.{fmt}")
+                if package is None:
+                    sys.exit(f"Build finished but no .{fmt} package for version {version} found in dist/.")
+                collect(package, channel_dir)
+                built_packages[fmt] = package
+                say(f"== .{fmt} package: dist/{package.name} ==", "32")
+            if not args.skip_pacman:
+                deb = built_packages["deb"]
+                say("== Deriving the Arch package from the .deb (makepkg, Arch container) ==")
+                run(["docker", "run", "--rm", "-v", f"{REPO_ROOT}:/app",
+                     "-e", f"DEB=/app/dist/{deb.name}",
+                     ARCH_IMAGE, "bash", "/app/scripts/linux_pacman_build.sh"])
+                package = REPO_ROOT / "dist" / deb.name.replace(".deb", ".pkg.tar.zst")
+                if not package.is_file():
+                    sys.exit(f"Build finished but {package.name} not found in dist/.")
+                collect(package, channel_dir)
+                built_packages["pacman"] = package
+                say(f"== Arch package: dist/{package.name} ==", "32")
+        say("   (install: sudo apt install ./<package>.deb · sudo dnf install ./<package>.rpm · "
+            "sudo zypper install ./<package>.rpm · sudo pacman -U <package>.pkg.tar.zst)", "90")
+
+    if args.test_install:
+        if not built_packages:
+            sys.exit("--test-install: no Linux package built by this run.")
+        failed = []
+        for fmt, package in built_packages.items():
+            for image in INSTALL_MATRIX[fmt]:
+                say(f"== Installation test: {package.name} on {image} ==")
+                result = subprocess.run(
+                    ["docker", "run", "--rm", "--pull", "always", "-v", f"{REPO_ROOT}:/app",
+                     "-e", f"PKG=/app/dist/{package.name}",
+                     image, "bash", "/app/scripts/linux_install_test.sh"],
+                    cwd=REPO_ROOT,
+                )
+                if result.returncode != 0:
+                    failed.append(f"{package.name} on {image}")
+        if failed:
+            say("== Installation tests FAILED: ==", "31")
+            for item in failed:
+                say(f"   {item}", "31")
+            sys.exit(1)
+        say("== Installation tests OK on every distribution ==", "32")
 
     if args.test:
         target = appimage or linux_binary
