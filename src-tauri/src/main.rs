@@ -5,6 +5,7 @@
 // First: `tr!` (a textual macro) must be defined before the modules that use it.
 #[macro_use]
 mod i18n;
+mod clipboard;
 mod commands;
 #[cfg(windows)]
 mod drop_target;
@@ -127,6 +128,7 @@ fn main() {
             commands::renderer_ready,
             commands::render_job_done,
             commands::open_paths,
+            commands::paste_clipboard,
             commands::open_file_dialog,
             commands::activate_tab,
             commands::close_tab,
@@ -212,6 +214,9 @@ fn main() {
             // (dialogs, drops, CLI args) depend on it.
             plugins::init();
             watcher::init(&handle);
+            // Pasted texts of an earlier run: no tab shows them any more. Before
+            // the 1st window, whose CLI arguments open tabs.
+            clipboard::init(&handle);
             // Local Kroki API for third-party tools.
             let s = handle
                 .state::<state::SettingsState>()

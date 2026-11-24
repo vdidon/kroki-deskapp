@@ -295,6 +295,7 @@ open tab).
 | Shortcut | Action |
 |---|---|
 | `Ctrl+O` | Open a file |
+| `Ctrl+V` | Open the copied file(s) or path(s); any other copied text opens in a new tab, rendered |
 | `Ctrl+W` | Close the tab (then the window if no tab is left) |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
 | `Alt+←` / `Alt+→`, mouse back / forward buttons | Back to where a followed link was clicked / forward again |

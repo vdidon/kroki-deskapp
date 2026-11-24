@@ -8,6 +8,12 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
 ## [3.32.0] — 2026-11-16
 
 ### Added
+- **`Ctrl+V` opens what the clipboard holds**: files copied in Explorer, or
+  copied paths (Explorer's « Copy as path » quotes, `file://` links and
+  `#references` such as `model.tex#eq:x` included), open as tabs; any other
+  text opens in a new tab, rendered like a Markdown document — diagrams,
+  formulas and all; like an untitled document, it is discarded when its tab
+  closes. Pasting into a search field still pastes there.
 - **Packages for Fedora, openSUSE, RHEL and Arch Linux**: next to the `.deb`,
   an `.rpm` (Fedora, openSUSE Tumbleweed and Leap 16, RHEL/AlmaLinux/Rocky 10
   with EPEL) and an Arch Linux package (`.pkg.tar.zst`, Arch and its

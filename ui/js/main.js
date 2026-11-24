@@ -951,6 +951,21 @@ function initShortcuts() {
       closeToc();
     }
   });
+  // Ctrl+V outside a text field or a dialog: opens the file(s) the clipboard
+  // names, otherwise shows its text in a new tab (`clipboard.rs`). The `paste`
+  // event rather than keydown: it carries the text without a clipboard
+  // permission, and also follows the context menu's « Paste ».
+  window.addEventListener("paste", (e) => {
+    const target = e.target;
+    if (
+      target instanceof HTMLElement &&
+      (target.isContentEditable || target.closest("input, textarea, select, dialog"))
+    ) {
+      return;
+    }
+    e.preventDefault();
+    invoke("paste_clipboard", { text: e.clipboardData?.getData("text/plain") ?? "" });
+  });
   // Mouse side buttons ("back" = 3, "forward" = 4): without preventDefault,
   // the webview would attempt its own history navigation.
   window.addEventListener("mousedown", (e) => {

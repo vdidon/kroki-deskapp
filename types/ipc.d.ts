@@ -202,6 +202,7 @@ export interface Commands {
   renderer_ready: { args: NoArgs; ret: void };
   render_job_done: { args: { id: number; svg?: string | null; error?: string | null }; ret: void };
   open_paths: { args: { paths: string[] }; ret: void };
+  paste_clipboard: { args: { text: string }; ret: void };
   take_pending_anchors: { args: NoArgs; ret: PendingAnchor[] };
   open_file_dialog: { args: NoArgs; ret: void };
   activate_tab: { args: { docId: number }; ret: void };

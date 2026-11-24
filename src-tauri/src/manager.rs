@@ -269,8 +269,15 @@ pub fn cleanup_window(app: &AppHandle, label: &str) {
             .collect()
     };
     for p in &removed_paths {
-        watcher::unwatch_file(app, p);
+        release_doc(app, p);
     }
+}
+
+/// A document's tab is gone: stops watching it, and deletes it if it was a
+/// pasted text no other tab shows (`clipboard::release`).
+fn release_doc(app: &AppHandle, path: &Path) {
+    watcher::unwatch_file(app, path);
+    crate::clipboard::release(app, path);
 }
 
 /// Closes a tab. The window stays open even without a tab (« déposer un fichier » state).
@@ -297,7 +304,7 @@ pub fn close_tab(app: &AppHandle, label: &str, doc_id: u64) {
         st.docs.remove(&doc_id).map(|d| d.path)
     };
     if let Some(p) = removed_path {
-        watcher::unwatch_file(app, &p);
+        release_doc(app, &p);
     }
     sync_window(app, label);
 }
@@ -334,7 +341,7 @@ pub fn close_tabs_around(app: &AppHandle, label: &str, doc_id: u64, side: &str) 
             .collect()
     };
     for p in &removed_paths {
-        watcher::unwatch_file(app, p);
+        release_doc(app, p);
     }
     sync_window(app, label);
 }
@@ -597,33 +604,38 @@ pub struct FileArg {
 /// therefore tried first as a path, and is only split at the **last** `#`
 /// if it names no file. `a#b.md` thus stays openable as is.
 pub fn collect_file_args<I: IntoIterator<Item = String>>(args: I, cwd: &Path) -> Vec<FileArg> {
-    let resolve = |s: &str| {
-        let p = PathBuf::from(s);
-        let abs = if p.is_absolute() { p } else { cwd.join(p) };
-        dunce::canonicalize(&abs).ok().filter(|c| c.is_file())
-    };
     args.into_iter()
         .filter(|a| !a.starts_with('-') && !a.trim().is_empty())
         .filter_map(|a| {
-            let arg = if let Some(path) = resolve(&a) {
-                Some(FileArg {
-                    path,
-                    fragment: None,
-                })
-            } else {
-                a.rsplit_once('#').and_then(|(file, frag)| {
-                    resolve(file).map(|path| FileArg {
-                        path,
-                        fragment: (!frag.is_empty()).then(|| frag.to_string()),
-                    })
-                })
-            };
+            let arg = resolve_file_arg(&a, cwd);
             if arg.is_none() {
                 crate::journal::warn("cli", format!("file not found, ignored: {a}"));
             }
             arg
         })
         .collect()
+}
+
+/// Resolves one argument (path, optional `#fragment`) into an existing file,
+/// silently: `None` if it names none. See `collect_file_args`.
+pub fn resolve_file_arg(a: &str, cwd: &Path) -> Option<FileArg> {
+    let resolve = |s: &str| {
+        let p = PathBuf::from(s);
+        let abs = if p.is_absolute() { p } else { cwd.join(p) };
+        dunce::canonicalize(&abs).ok().filter(|c| c.is_file())
+    };
+    if let Some(path) = resolve(a) {
+        return Some(FileArg {
+            path,
+            fragment: None,
+        });
+    }
+    a.rsplit_once('#').and_then(|(file, frag)| {
+        resolve(file).map(|path| FileArg {
+            path,
+            fragment: (!frag.is_empty()).then(|| frag.to_string()),
+        })
+    })
 }
 
 /// Reference waiting to be jumped to, for a given window.

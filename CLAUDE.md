@@ -721,6 +721,17 @@ source, options); a re-render therefore naturally retries errors.
   (command `save_session`, relativized paths). Routing through
   `manager::open_mixed_paths`, common funnel for CLI / second instance / drops /
   open dialog. No automatic restore at startup.
+- `clipboard.rs` — `Ctrl+V` (`paste` listener in `main.js`, skipped in text
+  fields and dialogs; 3.32.0): files copied in Explorer (`CF_HDROP`, read
+  natively — the webview only gets nameless `File`s), else text whose
+  **every** line is an absolute path to an openable file (quotes, `file://`,
+  `#fragment` → `open_file_args`), else the text is written to
+  `<app_cache_dir>/clipboard/<Clipboard> <n>.md` and opened as a plain
+  document — no in-memory document type, the whole pipeline works on it as
+  is. The file lives as long as its tab: `clipboard::release` (via
+  `manager::release_doc`, every tab/window close path) deletes it once no tab
+  shows it, and `clipboard::init` empties the folder at startup (no tab is
+  restored then). A `.kdws` holding such a tab reports it missing later.
 - `server.rs` — local Kroki HTTP API (`tiny_http`), 127.0.0.1 only.
 - `kroki.rs` — external server client + cache.
 - `watcher.rs` — auto-reload on disk change (`notify`). Also watches, non-

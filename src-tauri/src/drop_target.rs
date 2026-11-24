@@ -211,6 +211,14 @@ unsafe fn hdrop_paths(obj: &IDataObject) -> Option<Vec<PathBuf>> {
     };
     let medium = unsafe { obj.GetData(&format) }.ok()?;
     let hdrop = HDROP(unsafe { medium.u.hGlobal }.0 as _);
+    let paths = unsafe { hdrop_list(hdrop) };
+    unsafe { DragFinish(hdrop) };
+    Some(paths)
+}
+
+/// Paths listed by an `HDROP` (drag or clipboard, see `clipboard.rs`). Does
+/// not release it: the caller knows whether it owns it.
+pub(crate) unsafe fn hdrop_list(hdrop: HDROP) -> Vec<PathBuf> {
     // 0xFFFFFFFF → number of items.
     let count = unsafe { DragQueryFileW(hdrop, 0xFFFF_FFFF, None) };
     let mut paths = Vec::with_capacity(count as usize);
@@ -220,8 +228,7 @@ unsafe fn hdrop_paths(obj: &IDataObject) -> Option<Vec<PathBuf>> {
         unsafe { DragQueryFileW(hdrop, i, Some(&mut buf)) };
         paths.push(OsString::from_wide(&buf[..len]).into());
     }
-    unsafe { DragFinish(hdrop) };
-    Some(paths)
+    paths
 }
 
 /// Reads `CF_UNICODETEXT` (path dropped as text by Cursor/VS Code). `None` if
@@ -259,49 +266,10 @@ fn parse_text_paths(text: &str) -> Vec<PathBuf> {
         .map(str::trim)
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
         .map(|l| match l.strip_prefix("file://") {
-            Some(rest) => file_uri_to_path(rest),
+            Some(rest) => crate::clipboard::file_uri_to_path(rest),
             None => PathBuf::from(l),
         })
         .collect()
-}
-
-/// Converts the remainder of a `file://` URI into a Windows path. `dunce::canonicalize`
-/// will validate afterwards; an approximate conversion is filtered out by `is_file`.
-fn file_uri_to_path(rest: &str) -> PathBuf {
-    let decoded = percent_decode(rest);
-    match decoded.strip_prefix('/') {
-        // "/C:/dir/x.md" → local drive
-        Some(drive) => PathBuf::from(drive.replace('/', "\\")),
-        // "server/share/x" → UNC
-        None => PathBuf::from(format!("\\\\{}", decoded.replace('/', "\\"))),
-    }
-}
-
-fn percent_decode(s: &str) -> String {
-    let bytes = s.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'%' && i + 2 < bytes.len() {
-            if let (Some(h), Some(l)) = (hex_val(bytes[i + 1]), hex_val(bytes[i + 2])) {
-                out.push((h << 4) | l);
-                i += 3;
-                continue;
-            }
-        }
-        out.push(bytes[i]);
-        i += 1;
-    }
-    String::from_utf8_lossy(&out).into_owned()
-}
-
-fn hex_val(b: u8) -> Option<u8> {
-    match b {
-        b'0'..=b'9' => Some(b - b'0'),
-        b'a'..=b'f' => Some(b - b'a' + 10),
-        b'A'..=b'F' => Some(b - b'A' + 10),
-        _ => None,
-    }
 }
 
 /// Canonicalizes and expands the dropped paths into openable documents:

@@ -177,6 +177,13 @@ pub fn open_paths(app: AppHandle, window: WebviewWindow, paths: Vec<String>) {
     manager::open_file_args(&app, window.label(), &resolved);
 }
 
+/// `Ctrl+V`: opens the file(s) the clipboard names, otherwise its text (the
+/// `text/plain` of the `paste` event) as a new tab. See `clipboard.rs`.
+#[tauri::command]
+pub fn paste_clipboard(app: AppHandle, window: WebviewWindow, text: String) {
+    crate::clipboard::paste(&app, window.label(), &text);
+}
+
 /// References (`doc.tex#eq:x`, `doc.md#L42`) passed on the command line and
 /// intended for this window (see `manager::open_file_args`).
 #[tauri::command]
