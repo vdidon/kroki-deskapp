@@ -437,6 +437,7 @@ fn wix_fragment(plugins: &[Plugin], cmd: &str) -> String {
     let mut assocs = String::new();
     let mut icons = String::new();
     let mut icon_files = String::new();
+    let mut icon_refs = String::new();
     let mut checkboxes = String::new();
     let mut file_refs = String::from("      <ComponentRef Id=\"BundledPluginsFolder\" />\n");
     let mut assoc_refs = String::new();
@@ -481,17 +482,16 @@ fn wix_fragment(plugins: &[Plugin], cmd: &str) -> String {
                     ));
                 }
                 if g.icon.is_some() {
-                    // Auto-GUID needs a file as KeyPath: the first one.
-                    let key = if icon_files.is_empty() {
-                        " KeyPath=\"yes\""
-                    } else {
-                        ""
-                    };
+                    // One component per icon: an auto-GUID is only allowed on a
+                    // component whose KeyPath is its single unversioned file
+                    // (LGHT0367 as soon as a plugin has two icons).
                     icon_files.push_str(&format!(
-                        "          <File Id=\"Icon{camel}{i}\" Name=\"{stem}.ico\"{key}\n                \
-                         Source=\"$(sys.SOURCEFILEDIR)..\\file-icons\\{stem}.ico\" />\n",
+                        "        <Component Id=\"Icons{camel}{i}\" Guid=\"*\">\n          {cond}\n          \
+                         <File Id=\"Icon{camel}{i}\" Name=\"{stem}.ico\" KeyPath=\"yes\"\n                \
+                         Source=\"$(sys.SOURCEFILEDIR)..\\file-icons\\{stem}.ico\" />\n        </Component>\n",
                         stem = p.icon_stem(i),
                     ));
+                    icon_refs.push_str(&format!("      <ComponentRef Id=\"Icons{camel}{i}\" />\n"));
                 }
             }
             assocs.push_str(&format!(
@@ -505,13 +505,10 @@ fn wix_fragment(plugins: &[Plugin], cmd: &str) -> String {
             // The plugin's own icons follow it, like its associations. Distinct
             // component: a file lands in its component's directory, and the
             // association component sits under TARGETDIR.
-            if !icon_files.is_empty() {
-                icons.push_str(&format!(
-                    "        <Component Id=\"Icons{camel}\" Guid=\"*\">\n          {cond}\n{icon_files}        </Component>\n"
-                ));
-                icon_files.clear();
-                assoc_refs.push_str(&format!("      <ComponentRef Id=\"Icons{camel}\" />\n"));
-            }
+            icons.push_str(&icon_files);
+            icon_files.clear();
+            assoc_refs.push_str(&icon_refs);
+            icon_refs.clear();
         }
 
         checkboxes.push_str(&format!(
@@ -862,6 +859,37 @@ mod tests {
         assert!(wxs.contains(r#"Value="[FileIconsDir]document.ico""#));
         assert!(wxs.contains(r#"<File Id="IconDoc0" Name="plugin-doc.ico" KeyPath="yes""#));
         assert!(!wxs.contains("IconDoc1"), "no file for the generic icon");
+    }
+
+    /// LGHT0367: an auto-GUID component may hold one unversioned file only, so
+    /// a plugin with two icons (dsl-blocks: `.dsl` + `.tsl`) needs two.
+    #[test]
+    fn un_composant_par_icone() {
+        let path = kdext(
+            "two_icons",
+            r#"{"id": "doc", "extensions": [".tex"], "fileIcons": {".tex": "icons/tex.png"}}"#,
+        );
+        let (_, _, mut groups) = read_manifest(&path, "doc", "test");
+        let _ = fs::remove_file(&path);
+        groups.push(IconGroup {
+            extensions: vec!["tsl".into()],
+            icon: groups[0].icon.clone(),
+        });
+        let p = Plugin {
+            id: "doc".into(),
+            on: true,
+            name: "Doc".into(),
+            extensions: vec!["tex".into(), "tsl".into()],
+            groups,
+        };
+        let wxs = wix_fragment(&[p], "test");
+        for i in 0..2 {
+            assert!(wxs.contains(&format!(r#"<Component Id="IconsDoc{i}" Guid="*">"#)));
+            assert!(wxs.contains(&format!(r#"<ComponentRef Id="IconsDoc{i}" />"#)));
+        }
+        let start = wxs.find(r#"<Component Id="IconsDoc0""#).unwrap();
+        let end = start + wxs[start..].find("</Component>").unwrap();
+        assert_eq!(wxs[start..end].matches("<File ").count(), 1);
     }
 
     #[test]
