@@ -891,6 +891,64 @@ function initLinks() {
   });
 }
 
+// --- Link tooltip: hovering a link shows where it leads ---
+
+const XLINK_NS = "http://www.w3.org/1999/xlink";
+
+/**
+ * Decoded link target for display (`mon%20doc.md` → `mon doc.md`); kept raw
+ * when it holds an invalid `%` sequence.
+ * @param {string} href
+ * @returns {string}
+ */
+function displayHref(href) {
+  try {
+    return decodeURI(href);
+  } catch {
+    return href;
+  }
+}
+
+/**
+ * Hovering a link of the document shows its target in the native tooltip,
+ * after the author's own title if any (`[x](url "title")`, graphviz's
+ * `tooltip`). HTML links take a `title`, SVG links an `xlink:title` — the only
+ * attribute Blink and WebKit read as an SVG link's tooltip. Set while hovered
+ * and restored on leave: the rendered DOM (exports, searches) stays the
+ * author's.
+ */
+function initLinkTooltips() {
+  const content = /** @type {HTMLElement} */ (document.getElementById("content"));
+  /** @type {{ a: Element, svg: boolean, had: boolean, prev: string } | null} */
+  let hovered = null;
+  const restore = () => {
+    if (!hovered) return;
+    const { a, svg, had, prev } = hovered;
+    if (svg) {
+      if (had) a.setAttributeNS(XLINK_NS, "xlink:title", prev);
+      else a.removeAttributeNS(XLINK_NS, "title");
+    } else if (had) a.setAttribute("title", prev);
+    else a.removeAttribute("title");
+    hovered = null;
+  };
+  content.addEventListener("mouseover", (e) => {
+    const a = /** @type {Element} */ (e.target).closest("a");
+    if (a === hovered?.a) return;
+    restore();
+    if (!a) return;
+    const href = (a.getAttribute("href") || a.getAttribute("xlink:href") || "").trim();
+    if (!href) return;
+    const svg = a instanceof SVGElement;
+    const prev = (svg ? a.getAttributeNS(XLINK_NS, "title") : a.getAttribute("title")) ?? "";
+    const target = displayHref(href);
+    const tip = prev.trim() && prev.trim() !== target ? `${prev}\n${target}` : target;
+    hovered = { a, svg, had: (svg ? a.hasAttributeNS(XLINK_NS, "title") : a.hasAttribute("title")), prev };
+    if (svg) a.setAttributeNS(XLINK_NS, "xlink:title", tip);
+    else a.setAttribute("title", tip);
+  });
+  content.addEventListener("mouseleave", restore);
+}
+
 function initShortcuts() {
   window.addEventListener("keydown", (e) => {
     const ctrl = e.ctrlKey || e.metaKey;
@@ -1047,6 +1105,7 @@ async function boot() {
   initTabbar();
   initTearDrag();
   initLinks();
+  initLinkTooltips();
   initShortcuts();
   initSettings(rerenderAll);
   initInfo();

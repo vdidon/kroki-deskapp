@@ -35,6 +35,10 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
   several figures shows them in order. The figure keeps its author's colors.
   Code added through `post_script` is not run; any other HTML page is shown
   as before.
+- **Hovering a link shows where it leads**: a tooltip gives the link's
+  target — web address, linked document and its `#reference`, or place in
+  the document — after the link's own title if it has one. Links drawn in
+  diagrams (graphviz nodes linked to another document) show it too.
 
 ### Fixed
 - **3D isosurfaces and volumes draw twice as fast or more**, whatever the
