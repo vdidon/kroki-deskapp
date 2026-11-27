@@ -772,11 +772,18 @@ source, options); a re-render therefore naturally retries errors.
   fallback; only `…/releases/download/` URLs of the repo are accepted. The
   Tauri updater was ruled out: no portable exe nor Linux packages, and the MSI is
   rewritten by `msi_lang` after `tauri build`, which would invalidate its
-  signature. Automatic check at each window's boot (`ui/js/updates.js`),
-  but the backend lets through only the first of the process, at most once a
-  day (`SettingsData::update_checked_at`, stamped **before** the request so a
-  filtered network is not hit at every launch), only if
-  `SettingsData::update_check`, and silently on failure; on-demand check from
+  signature. Automatic check driven by the backend, not the windows
+  (`updates::start`, a thread started in `setup`): it wakes up every hour for
+  the lifetime of the process — users who never restart must still be told —
+  and requests at most once a day, measured on the wall clock
+  (`SettingsData::update_checked_at`, stamped **before** the request so a
+  filtered network is not hit at every wake-up; a monotonic 24 h sleep would
+  drift by the time the machine sleeps), only if `SettingsData::update_check`,
+  and silently on failure. A newer release is held in `PENDING` and signaled
+  by `update-available`; the toast is shown by the window that takes it
+  (`take_pending_update`) — the focused one, or else the next one to get the
+  focus (`ui/js/updates.js`), so a check landing in the background is not
+  lost in a 15 s toast nobody sees; on-demand check from
   the Info dialog, errors shown. The only network request the app makes on its
   own — keep it that way (README « Security notes »).
 - `journal.rs` — application log (3.29.0): last 500 diagnostic entries, in

@@ -336,9 +336,11 @@ are chosen there too.
   default;
 - **Highlight uncommitted changes** (on by default): the Git marks in the
   rendering, the source view and on the tabs;
-- **Check for updates at startup** (on by default): at most once a day, asks
-  the GitHub API for the
-  latest release and, if it is newer, shows a notification with two links,
+- **Check for updates automatically** (on by default): at most once a day —
+  at launch, then while the application stays open — asks the GitHub API for
+  the latest release and, if it is newer, shows a notification in the window
+  in use (a check made while the application is in the background waits for
+  the next time a window is focused) with two links,
   opened in the browser: **Download** — the file matching this installation
   (`.msi` if installed by the MSI, `.exe` for the portable binary, `.deb`,
   `.rpm`, Arch package, `.AppImage` or bare binary on Linux; the release page if none matches) —

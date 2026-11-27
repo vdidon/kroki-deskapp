@@ -306,7 +306,7 @@
   "settings.theme.light": "Claro",
   "settings.title": "Configuración",
   "settings.updates.hint": "Como máximo una vez al día, consulta en GitHub la última versión publicada. No se instala nada automáticamente: una notificación ofrece la descarga adecuada para esta instalación, que se abre en el navegador.",
-  "settings.updates.label": "Buscar actualizaciones al iniciar",
+  "settings.updates.label": "Buscar actualizaciones automáticamente",
   "shortcut.close_search": "Cerrar la búsqueda o la tabla de contenido",
   "shortcut.close_tab": "Cerrar la pestaña, o la ventana si está vacía",
   "shortcut.find": "Buscar en el documento",

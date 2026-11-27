@@ -298,7 +298,7 @@
   "settings.theme.light": "ライト",
   "settings.title": "設定",
   "settings.updates.hint": "1 日に 1 回まで、GitHub で公開されている最新バージョンを確認します。自動でインストールされることはありません。通知から、このインストール形式に合ったファイルをブラウザーでダウンロードできます。",
-  "settings.updates.label": "起動時に更新を確認する",
+  "settings.updates.label": "更新を自動的に確認する",
   "shortcut.close_search": "検索または目次を閉じる",
   "shortcut.close_tab": "タブを閉じる (タブがない場合はウィンドウを閉じる)",
   "shortcut.find": "ドキュメント内を検索",

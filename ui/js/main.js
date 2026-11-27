@@ -1128,7 +1128,7 @@ async function boot() {
   await initPluginsUi();
   await initFileDrop();
   await initSession();
-  initUpdates(); // not awaited: network request, up to 10 s
+  await initUpdates();
 
   /** @type {HTMLElement} */ (document.getElementById("btn-open")).addEventListener("click", () => invoke("open_file_dialog"));
   // Delegation: the link is inside a text translated via innerHTML (`welcome.open_hint`),

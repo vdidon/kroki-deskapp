@@ -167,6 +167,7 @@ fn main() {
             plugins::plugin_changelog,
             plugins::plugin_read_sibling,
             updates::check_update,
+            updates::take_pending_update,
             journal::get_journal,
             journal::plugin_log,
         ])
@@ -225,6 +226,8 @@ fn main() {
                 .unwrap()
                 .clone();
             server::apply_settings(&handle, s.server_enabled, s.server_port);
+            // Automatic update check, for the whole lifetime of the process.
+            updates::start(&handle);
 
             // Main window first: it is the critical path of the display.
             let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));

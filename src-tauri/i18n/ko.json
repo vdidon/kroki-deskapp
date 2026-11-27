@@ -298,7 +298,7 @@
   "settings.theme.light": "밝게",
   "settings.title": "설정",
   "settings.updates.hint": "하루에 한 번까지 GitHub에서 최신 게시 버전을 확인합니다. 자동으로 설치되는 것은 없으며, 알림에서 이 설치 형식에 맞는 파일을 브라우저로 다운로드할 수 있습니다.",
-  "settings.updates.label": "시작할 때 업데이트 확인",
+  "settings.updates.label": "자동으로 업데이트 확인",
   "shortcut.close_search": "검색 또는 목차 닫기",
   "shortcut.close_tab": "탭 닫기(탭이 없으면 창 닫기)",
   "shortcut.find": "문서에서 검색",

@@ -269,7 +269,10 @@ export interface Commands {
   plugin_changelog: { args: { id: string }; ret: string };
   plugin_read_sibling: { args: { pluginId: string; baseDir: string; rel: string }; ret: string };
   // updates.rs
-  check_update: { args: { automatic: boolean }; ret: UpdateInfo | null };
+  /** On demand (Info dialog); the automatic check runs in the backend. */
+  check_update: { args: NoArgs; ret: UpdateInfo };
+  /** Update found by the automatic check, emptied by the first taker. */
+  take_pending_update: { args: NoArgs; ret: UpdateInfo | null };
   // journal.rs
   get_journal: { args: NoArgs; ret: JournalEntry[] };
   plugin_log: { args: { pluginId: string; level: string; message: string }; ret: void };
@@ -295,6 +298,8 @@ export interface Events {
   "git-changed": null;
   "plugins-changed": PluginInfo[];
   "plugin-install-request": null;
+  /** Signal: an update waits for `take_pending_update`. */
+  "update-available": null;
   "session-report": { message: string; error: boolean };
   "journal-entry": JournalEntry;
   "render-job": {

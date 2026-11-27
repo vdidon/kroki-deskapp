@@ -306,7 +306,7 @@
   "settings.theme.light": "Hell",
   "settings.title": "Einstellungen",
   "settings.updates.hint": "Fragt höchstens einmal täglich bei GitHub die neueste veröffentlichte Version ab. Es wird nichts automatisch installiert: Eine Benachrichtigung bietet den passenden Download für diese Installation an, der im Browser geöffnet wird.",
-  "settings.updates.label": "Beim Start nach Updates suchen",
+  "settings.updates.label": "Automatisch nach Updates suchen",
   "shortcut.close_search": "Suche oder Inhaltsverzeichnis schließen",
   "shortcut.close_tab": "Registerkarte schließen, oder das Fenster, wenn es leer ist",
   "shortcut.find": "Im Dokument suchen",

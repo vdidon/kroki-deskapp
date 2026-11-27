@@ -7,12 +7,19 @@
 //! The only network call the application makes on its own: can be disabled in
 //! the Settings (« Réglages », `SettingsData::update_check`), at most once a
 //! day, and silent on failure (filtered network, GitHub API quota reached).
+//!
+//! The automatic check is driven from here, not by the windows: a thread
+//! started at launch wakes up every hour for the lifetime of the process —
+//! users who never restart the application must still be told. The hour is a
+//! wake-up, not the interval: the day is measured on the wall clock against
+//! `update_checked_at`, so a machine left asleep checks at its first wake-up
+//! past the day instead of a monotonic timer drifting by the time asleep.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 use crate::commands;
 use crate::kroki::KrokiState;
@@ -23,12 +30,18 @@ use crate::state::SettingsState;
 const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
 /// Minimum delay between two automatic checks.
 const AUTO_INTERVAL_SECS: u64 = 24 * 3600;
+/// Wake-up period of the automatic check thread.
+const AUTO_WAKE: Duration = Duration::from_secs(3600);
 
-/// A single automatic check per process: every window calls the command at
-/// its boot, only the first one counts.
-static AUTO_DONE: AtomicBool = AtomicBool::new(false);
+/// Update found by the automatic check and not shown yet. Held here rather
+/// than carried by the `update-available` event, a mere signal: the check
+/// may finish before the window has registered its listener (it starts with
+/// the process), and above all it lands at any hour — the notice must wait
+/// for a window the user is looking at (`take_pending_update`, called on
+/// focus), otherwise its toast would expire in a background window.
+static PENDING: Mutex<Option<UpdateInfo>> = Mutex::new(None);
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 pub struct UpdateInfo {
     pub current: &'static str,
     pub latest: String,
@@ -133,22 +146,22 @@ impl Format {
     }
 }
 
-/// `automatic` (a window's boot): `None` if the check does not take place
-/// (setting disabled, already done today or in this process), if it fails, or
-/// if the application is up to date — the caller only displays the useful
-/// case. Otherwise (Info dialog button, « Informations »): always a request, and
-/// the error bubbles up to be displayed.
-#[tauri::command]
-pub async fn check_update(app: AppHandle, automatic: bool) -> Result<Option<UpdateInfo>, String> {
-    if !automatic {
-        return fetch(&app)
-            .await
-            .map(Some)
-            .map_err(|e| tr!("error.update.failed", error = e));
-    }
-    if AUTO_DONE.swap(true, Ordering::SeqCst) {
-        return Ok(None);
-    }
+/// Starts the automatic check (`setup`): once now, then at every wake-up;
+/// `auto_check` decides whether a request takes place.
+pub fn start(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || loop {
+        if let Some(info) = tauri::async_runtime::block_on(auto_check(&app)) {
+            *PENDING.lock().unwrap() = Some(info);
+            let _ = app.emit("update-available", ());
+        }
+        std::thread::sleep(AUTO_WAKE);
+    });
+}
+
+/// `None` if the check does not take place (setting disabled, already done
+/// less than a day ago), if it fails, or if the application is up to date.
+async fn auto_check(app: &AppHandle) -> Option<UpdateInfo> {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
@@ -157,14 +170,30 @@ pub async fn check_update(app: AppHandle, automatic: bool) -> Result<Option<Upda
         let mut s = settings.0.lock().unwrap();
         let recent = s.update_checked_at <= now && now - s.update_checked_at < AUTO_INTERVAL_SECS;
         if !s.update_check || recent {
-            return Ok(None);
+            return None;
         }
         // Stamped before the request: a network that blocks GitHub must not
-        // be hit at every launch.
+        // be hit at every wake-up.
         s.update_checked_at = now;
     }
-    commands::save_settings(&app);
-    Ok(fetch(&app).await.ok().filter(|info| info.newer))
+    commands::save_settings(app);
+    fetch(app).await.ok().filter(|info| info.newer)
+}
+
+/// Takes the update found by the automatic check, if any: the window that
+/// gets it shows the notice, the others get `None`.
+#[tauri::command]
+pub fn take_pending_update() -> Option<UpdateInfo> {
+    PENDING.lock().unwrap().take()
+}
+
+/// On-demand check (Info dialog, « Informations »): always a request, and the
+/// error bubbles up to be displayed.
+#[tauri::command]
+pub async fn check_update(app: AppHandle) -> Result<UpdateInfo, String> {
+    fetch(&app)
+        .await
+        .map_err(|e| tr!("error.update.failed", error = e))
 }
 
 /// `fetch_release` traced in the log (the app's only network request).

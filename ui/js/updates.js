@@ -1,11 +1,14 @@
 // @ts-check
-// Updates (updates.rs): notification only, nothing is installed. At each
-// window's boot, an automatic check whose occurrence the backend decides
-// (setting, once a day, first window only); on demand from the Info
-// (« Informations ») dialog (info.js). Two links, opened in the browser: the
-// file suited to this installation, and the release page (release notes).
+// Updates (updates.rs): notification only, nothing is installed. The automatic
+// check runs in the backend for the whole life of the process (setting, once a
+// day); what it finds waits there until a focused window takes it, so the
+// notice is shown where the user is looking — a check landing while the
+// application sits in the background is shown at the next focus. On demand
+// from the Info (« Informations ») dialog (info.js). Two links, opened in the
+// browser: the file suited to this installation, and the release page
+// (release notes).
 
-import { invoke } from "./app.js";
+import { invoke, listen } from "./app.js";
 import { t } from "./i18n.js";
 import { showToast } from "./session.js";
 
@@ -30,25 +33,35 @@ export function openRelease(info) {
 }
 
 /**
- * Result of a forced `check_update`; the error is already a translated message.
- * Never null: only the automatic check returns `None` (updates.rs).
+ * Result of an on-demand `check_update`; the error is already a translated message.
  * @returns {Promise<UpdateInfo>}
  */
 export function checkForUpdate() {
-  return /** @type {Promise<UpdateInfo>} */ (invoke("check_update", { automatic: false }));
+  return invoke("check_update");
 }
 
-/** Not awaited by the boot: the request can take up to 10 s. */
-export async function initUpdates() {
+/** Shows the update found by the automatic check, if no window took it yet. */
+async function showPendingUpdate() {
   let info;
   try {
-    info = await invoke("check_update", { automatic: true });
+    info = await invoke("take_pending_update");
   } catch {
     return;
   }
   if (!info) return;
   showToast(t("update.available", { version: info.latest }), false, [
-    { label: t("update.download"), title: info.download_file, run: () => openDownload(info) },
-    { label: t("update.release_notes"), secondary: true, run: () => openRelease(info) },
+    { label: t("update.download"), title: info.download_file, run: () => openDownload(/** @type {UpdateInfo} */ (info)) },
+    { label: t("update.release_notes"), secondary: true, run: () => openRelease(/** @type {UpdateInfo} */ (info)) },
   ]);
+}
+
+export async function initUpdates() {
+  // `update-available` is a mere signal: only a focused window takes the
+  // notice, the others leave it for the next focus.
+  await listen("update-available", () => {
+    if (document.hasFocus()) showPendingUpdate();
+  });
+  window.addEventListener("focus", () => showPendingUpdate());
+  // Found before this window listened (the check starts with the process).
+  if (document.hasFocus()) showPendingUpdate();
 }

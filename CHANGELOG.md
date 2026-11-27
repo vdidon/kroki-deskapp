@@ -35,6 +35,12 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
   several figures shows them in order. The figure keeps its author's colors.
   Code added through `post_script` is not run; any other HTML page is shown
   as before.
+- **Updates are offered even when the application is never closed**: the
+  update check, still at most once a day, no longer happens only at launch —
+  it keeps running while Kroki Desk stays open. A new version found while the
+  application is in the background is announced the next time one of its
+  windows is focused, instead of in a notification nobody sees. The setting
+  is renamed « Check for updates automatically ».
 - **Hovering a link shows where it leads**: a tooltip gives the link's
   target — web address, linked document and its `#reference`, or place in
   the document — after the link's own title if it has one. Links drawn in

@@ -306,7 +306,7 @@
   "settings.theme.light": "Light",
   "settings.title": "Settings",
   "settings.updates.hint": "At most once a day, asks GitHub for the latest published version. Nothing is installed automatically: a notification offers the download matching this installation, opened in the browser.",
-  "settings.updates.label": "Check for updates at startup",
+  "settings.updates.label": "Check for updates automatically",
   "shortcut.close_search": "Close the search or the table of contents",
   "shortcut.close_tab": "Close the tab, or the window if empty",
   "shortcut.find": "Search in the document",
