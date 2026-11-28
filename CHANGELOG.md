@@ -56,6 +56,12 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
   Plotly engine: a 100³ volume took about 8 seconds with the window frozen,
   now about 3; a 60³ one, 1.9 → 0.8 s. Plotly no longer prepares the parts
   of the grid where nothing is drawn. The figures are exactly the same.
+- **3D Plotly figures appear about 30 % faster**, whatever the Plotly
+  engine: every 3D figure compiled its graphics shaders one at a time,
+  waiting for each, and prepared each of them twice. A small 3D scatter or
+  mesh now takes about 30 ms instead of 42, a surface 46 instead of 64. The
+  figures are exactly the same, and a graphics card that cannot compile a
+  shader still gets the same error message.
 - **Plotly figures follow the window's size**: once displayed, a figure
   kept its width when the window was resized — noticeable in a window
   narrower than the reading column, or in full width. It now fits the new

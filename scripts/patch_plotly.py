@@ -1,4 +1,4 @@
-"""Performance patch for `ui/vendor/plotly.min.js` (vectorize-text), with identical output.
+"""Performance patches for `ui/vendor/plotly.min.js`, with identical output.
 
 Plotly gl3d turns every 3D text label (`scatter3d` with `mode: "...text"`, axis titles and
 ticks) into triangles: fillText on a shared canvas, `getImageData`, contours
@@ -51,6 +51,22 @@ Validated on 2026-10-19: 588 meshes byte-for-byte identical to the original chai
    slices, spaceframe, partial fills, reversed / non-uniform grids, Float32Array, NaN),
    every output array (`_meshX/Y/Z/Intensity/I/J/K`) hash-identical; `newPlot` of a 60³
    volume 1.85 → 0.84 s, 100³ 7.7 → 3.0 s (the rest is Plotly's generic gl3d path).
+8. **Shader compilation of gl3d figures** (gl-shader, modules 5091 and 9405): every 3D
+   figure has its own WebGL context, hence compiles its ~15 shaders and links its ~14
+   programs again. Two waits on the GPU process are removed, the programs are the same:
+   - each `compileShader` was followed by a synchronous `getShaderParameter(COMPILE_STATUS)`,
+     so the shaders were translated one after the other. The status is now read only when a
+     link fails (`kdc`, exported as `kdCheck`), which throws the very error the compile used
+     to throw (source and type read back from the shader) — before the link error, vertex
+     shader first. A broken shader is thus reported when its program is linked, not when it
+     is compiled; same message.
+   - `update` linked a throwaway program only to list the active uniforms and attributes,
+     then deleted it: 28 links for 14 programs. The list depends only on the two sources (and
+     the GPU, the same for the whole page): it is kept per (vertex, fragment) pair and copied
+     out on every use.
+   Validated on 2026-12-02: `toImage` of a scatter3d + surface figure byte-identical to the
+   original bundle; scatter3d 100 points, surface 30², mesh3d cube: −17 to −24 ms per figure
+   (about 30 %).
 
 Re-run after every update of `plotly.min.js`:
     uv run scripts/patch_plotly.py
@@ -145,6 +161,47 @@ REPLACEMENTS = [
         "kn=re(kv[Tt],ei,qr)+re(kv[dt],ei,qr)+re(kv[Et],ei,qr)+re(kv[pt],ei,qr)"
         "+re(kv[jt],ei,qr)+re(kv[or],ei,qr)+re(kv[mr],ei,qr)+re(kv[Ar],ei,qr);"
         "if(kn===0||kn===8)return!1}var jr=!1;",
+    ),
+    # 8. gl-shader: no synchronous wait per compiled shader (checked on a failed link
+    #    only), and the throwaway link that listed uniforms/attributes made once per
+    #    (vertex, fragment) pair. Module 5091 (shader cache) then 9405 (update).
+    (
+        "a.shader=k,a.program=M;var s=o(8866),l=o(2992)",
+        "a.shader=k,a.program=M,a.kdCheck=kdc;var s=o(8866),l=o(2992)",
+    ),
+    (
+        "function m(T,L,x){var C=T.createShader(L);if(T.shaderSource(C,x),T.compileShader(C),"
+        "!T.getShaderParameter(C,T.COMPILE_STATUS)){var S=T.getShaderInfoLog(C);",
+        "function m(T,L,x){var C=T.createShader(L);return T.shaderSource(C,x),T.compileShader(C),C}"
+        "function kdc(T,C){var x,L;if(!T.getShaderParameter(C,T.COMPILE_STATUS)){"
+        "x=T.getShaderSource(C),L=T.getShaderParameter(C,T.SHADER_TYPE);var S=T.getShaderInfoLog(C);",
+    ),
+    (
+        "throw new s(S,g.short,g.long)}return C}v.getShaderReference",
+        "throw new s(S,g.short,g.long)}}v.getShaderReference",
+    ),
+    (
+        '!T.getProgramParameter(g,T.LINK_STATUS)){var E=T.getProgramInfoLog(g);'
+        'throw new s(E,"Error linking program: "+E)}return g}',
+        '!T.getProgramParameter(g,T.LINK_STATUS)){kdc(T,L),kdc(T,x);var E=T.getProgramInfoLog(g);'
+        'throw new s(E,"Error linking program: "+E)}return g}',
+    ),
+    (
+        "c=o(5091),f=o(2145),h=o(8866);function d(p){",
+        "c=o(5091),f=o(2145),h=o(8866),kdI=new Map;function d(p){",
+    ),
+    (
+        "!M||!T){var P=C.createProgram();if(C.attachShader(P,x.fragShader),C.attachShader(P,x.vertShader),"
+        "C.linkProgram(P),!C.getProgramParameter(P,C.LINK_STATUS)){var E=C.getProgramInfoLog(P);"
+        'throw new h(E,"Error linking program:"+E)}M=M||f.uniforms(C,P),T=T||f.attributes(C,P),C.deleteProgram(P)}',
+        "!M||!T){var kv=kdI.get(p),kw=kv&&kv.get(k);if(!kw){var P=C.createProgram();"
+        "if(C.attachShader(P,x.fragShader),C.attachShader(P,x.vertShader),"
+        "C.linkProgram(P),!C.getProgramParameter(P,C.LINK_STATUS)){c.kdCheck(C,x.vertShader),"
+        "c.kdCheck(C,x.fragShader);var E=C.getProgramInfoLog(P);"
+        'throw new h(E,"Error linking program:"+E)}kw=[f.uniforms(C,P),f.attributes(C,P)],'
+        "C.deleteProgram(P),kv||kdI.set(p,kv=new Map),kv.set(k,kw)}"
+        "var kc=function(e){return e.map(function(t){return{name:t.name,type:t.type}})};"
+        "M=M||kc(kw[0]),T=T||kc(kw[1])}",
     ),
 ]
 

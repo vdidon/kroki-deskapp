@@ -1102,7 +1102,11 @@ source, options); a re-render therefore naturally retries errors.
   figures went 9.3 → 3.6 s, meshes byte-identical. Since 3.32.0 it also skips, in the
   isosurface/volume mesh generation, the tetrahedra and cells that draw nothing before
   allocating their vertices (patch 7, every engine: a 100³ volume 7.7 → 3.0 s, output
-  hash-identical on 1 000 random traces). A Rust port of that generation was prototyped
+  hash-identical on 1 000 random traces), and gl-shader no longer waits for each
+  `compileShader` (status read only when a link fails, same error) nor links a throwaway
+  program to list a program's uniforms/attributes, kept per (vertex, fragment) source pair
+  (patch 8, every engine: −12 to −14 ms per 3D figure, about 30 %, `toImage` byte-identical).
+  A Rust port of the isosurface/volume generation was prototyped
   (bit-identical, ~40× faster) and dropped: synchronous WASM refused, Tauri IPC unfit
   (38–120 MB of mesh back + the collect/redraw cycle). **Re-run the script after updating
   `plotly.min.js`**: it is idempotent and fails if a pattern is no longer found exactly once.
