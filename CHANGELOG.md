@@ -47,6 +47,11 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
   diagrams (graphviz nodes linked to another document) show it too.
 
 ### Fixed
+- **A session opened from outside stays in front**: a `.kdws` opened while
+  Kroki Desk was already running — from a jump list pin on the taskbar icon,
+  a double-click in Explorer or the command line — opened in its new window,
+  which then fell back behind the window already open as soon as its
+  documents were loaded. The session's window now stays in front.
 - **3D isosurfaces and volumes draw twice as fast or more**, whatever the
   Plotly engine: a 100³ volume took about 8 seconds with the window frozen,
   now about 3; a 60³ one, 1.9 → 0.8 s. Plotly no longer prepares the parts

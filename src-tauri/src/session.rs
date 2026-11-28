@@ -76,9 +76,12 @@ fn report(app: &AppHandle, label: &str, message: String, error: bool) {
 // ---------------------------------------------------------------------------
 
 /// Opens a session in new windows — `target_label` is only reused for
-/// window no. 1 if it has no tab. Returns nothing: any problem (parse,
-/// skipped entries) is reported to the user via `session-report`.
-pub fn open_session(app: &AppHandle, target_label: &str, path: &Path) {
+/// window no. 1 if it has no tab. Any problem (parse, skipped entries) is
+/// reported to the user via `session-report`. Returns the session's first
+/// window, the one left focused — `None` if nothing opened: a caller that
+/// focuses a window afterwards must focus this one, or it would send the
+/// session behind the window it was opened from.
+pub fn open_session(app: &AppHandle, target_label: &str, path: &Path) -> Option<String> {
     let name = path
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
@@ -95,7 +98,7 @@ pub fn open_session(app: &AppHandle, target_label: &str, path: &Path) {
                 tr!("sessionfile.unreadable", name = name, error = e),
                 true,
             );
-            return;
+            return None;
         }
     };
     if parsed.version != SESSION_VERSION {
@@ -110,7 +113,7 @@ pub fn open_session(app: &AppHandle, target_label: &str, path: &Path) {
             ),
             true,
         );
-        return;
+        return None;
     }
     let base = path.parent().map(Path::to_path_buf).unwrap_or_default();
 
@@ -174,7 +177,7 @@ pub fn open_session(app: &AppHandle, target_label: &str, path: &Path) {
     }
 
     if skipped.is_empty() {
-        return; // total success: no noise.
+        return first_label; // total success: no noise.
     }
     let mut detail: Vec<String> = skipped.iter().take(REPORT_DETAIL_MAX).cloned().collect();
     if skipped.len() > REPORT_DETAIL_MAX {
@@ -195,6 +198,7 @@ pub fn open_session(app: &AppHandle, target_label: &str, path: &Path) {
         ),
         true,
     );
+    first_label
 }
 
 /// Resolves a session entry to an openable canonical path.

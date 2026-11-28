@@ -199,7 +199,9 @@ pub fn open_paths_in_window(app: &AppHandle, label: &str, paths: &[PathBuf]) {
 /// Common funnel for the CLI, the second instance, drops and the open dialog —
 /// hence the `.kdext` routing here and not in `drop_target.rs`: an archive also
 /// arrives by double-click when the installer associated the extension.
-pub fn open_mixed_paths(app: &AppHandle, label: &str, paths: &[PathBuf]) {
+/// Returns the window a session left focused (the last session's first
+/// window), `None` if no session opened any.
+pub fn open_mixed_paths(app: &AppHandle, label: &str, paths: &[PathBuf]) -> Option<String> {
     let (archives, rest): (Vec<PathBuf>, Vec<PathBuf>) = paths
         .iter()
         .cloned()
@@ -208,12 +210,14 @@ pub fn open_mixed_paths(app: &AppHandle, label: &str, paths: &[PathBuf]) {
         .into_iter()
         .partition(|p| crate::session::is_session_file(p));
     open_paths_in_window(app, label, &docs);
+    let mut front = None;
     for s in &sessions {
-        crate::session::open_session(app, label, s);
+        front = crate::session::open_session(app, label, s).or(front);
     }
     for a in &archives {
         crate::plugins::request_install(app, label, a);
     }
+    front
 }
 
 /// The oldest window still alive — default target of external opens.
@@ -251,9 +255,13 @@ pub fn open_in_first_window(app: &AppHandle, args: &[FileArg]) {
             }
         },
     };
-    open_file_args(app, win.label(), args);
-    let _ = win.unminimize();
-    let _ = win.set_focus();
+    // A session opens in its own window and focuses it: bring that one to
+    // the front, not the window it was opened from.
+    let front = open_file_args(app, win.label(), args)
+        .and_then(|l| app.get_webview_window(&l))
+        .unwrap_or(win);
+    let _ = front.unminimize();
+    let _ = front.set_focus();
 }
 
 /// Cleanup when a window is destroyed: frees its documents and their watchers.
@@ -656,7 +664,8 @@ static PENDING_ANCHORS: std::sync::Mutex<Vec<PendingAnchor>> = std::sync::Mutex:
 /// Opens file arguments in a window and schedules the jump to their
 /// fragment. Only documents carry one: a fragment on a session or a plugin
 /// archive is ignored.
-pub fn open_file_args(app: &AppHandle, label: &str, args: &[FileArg]) {
+/// Returns the window a session left focused, as `open_mixed_paths`.
+pub fn open_file_args(app: &AppHandle, label: &str, args: &[FileArg]) -> Option<String> {
     let anchors: Vec<PendingAnchor> = args
         .iter()
         .filter(|a| is_supported_doc(&a.path))
@@ -673,10 +682,11 @@ pub fn open_file_args(app: &AppHandle, label: &str, args: &[FileArg]) {
     // sees its tabs change.
     PENDING_ANCHORS.lock().unwrap().extend(anchors);
     let paths: Vec<PathBuf> = args.iter().map(|a| a.path.clone()).collect();
-    open_mixed_paths(app, label, &paths);
+    let front = open_mixed_paths(app, label, &paths);
     if has_anchor {
         let _ = app.emit_to(label, "anchor-request", ());
     }
+    front
 }
 
 /// Removes and returns the pending references for window `label`.
