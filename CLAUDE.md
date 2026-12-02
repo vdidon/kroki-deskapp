@@ -1096,9 +1096,20 @@ source, options); a re-render therefore naturally retries errors.
   on 1 000 random traces), and gl-shader no longer waits for each `compileShader` (status
   read only when a link fails, same error) nor links a throwaway program to list a
   program's uniforms/attributes, kept per (vertex, fragment) source pair (patch 5: −12 to
-  −14 ms per 3D figure, about 30 %, `toImage` byte-identical). **Re-run the script after
-  updating `plotly.min.js`**: it is idempotent and fails if a pattern is no longer found
-  exactly once.
+  −14 ms per 3D figure, about 30 %, `toImage` byte-identical). Patch 6: the glyph cache
+  traced each label twice (triangles, then edges), the edges are now handed over from the
+  first call (byte-identical, −38 %). Patch 7, the only one that is **visually identical but
+  not byte-identical** (antialiasing at the outlines): labels are composed from per-glyph
+  meshes — each character traced once per page and font through Plotly's own chain, placed
+  by `measureText` pairs after Plotly's own layout of the label, recorded on a fake context;
+  non-Latin scripts, ligatures/overlapping pairs (checked by raster once per pair) and odd
+  widths fall back to Plotly's chain. Its source is **readable**, in
+  `scripts/plotly_glyph_labels.js` (inserted verbatim, between its first line and its end
+  marker, which the script replaces on every run). Report figures (~1 100 labels): 15.6 →
+  ~1.1–2 s in Edge headless; WebKitGTK not measured. Bench: Edge headless + CDP, captures
+  and pixel diff — rebuild one from the description of patch 7 rather than trusting a
+  remembered number. **Re-run the script after updating `plotly.min.js` or editing the
+  glyph file**: it is idempotent and fails if a pattern is no longer found exactly once.
   **No Plotly work in Rust** (decided 2026-12-02): a 3.32.0 development line built the 3D
   labels from font outlines in Rust (reproducing Blink/DirectWrite and
   WebKitGTK/fontconfig font resolution) and ported the mesh3d triangulation, behind a

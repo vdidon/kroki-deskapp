@@ -61,6 +61,16 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
   mesh now takes about 30 ms instead of 42, a surface 46 instead of 64. The
   figures are exactly the same, and a graphics card that cannot compile a
   shader still gets the same error message.
+- **3D Plotly figures with text labels open several times faster**: every
+  label of a `scatter3d` was traced from an image of the whole text, twice
+  (once for its fill, once for its outline), with the window frozen meanwhile
+  — about 15 seconds for a report of five figures and 1 100 labels. Each
+  label is now traced once, and from its letters: each letter is traced once
+  per page and font, and labels are assembled from them where the browser
+  places them, kerning included. The same report opens in under 2 seconds.
+  The text looks the same; only the antialiasing at the edge of the letters
+  differs. Scripts other than Latin, Greek and Cyrillic, ligatures and
+  letters that overlap are still traced as before.
 - **Plotly figures follow the window's size**: once displayed, a figure
   kept its width when the window was resized — noticeable in a window
   narrower than the reading column, or in full width. It now fits the new

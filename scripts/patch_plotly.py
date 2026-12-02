@@ -50,6 +50,25 @@ Validated on 2026-10-19: 588 meshes byte-for-byte identical to the original chai
    original bundle; scatter3d 100 points, surface 30², mesh3d cube: −17 to −24 ms per figure
    (about 30 %).
 
+6. **One trace per label** (glyph cache, module 9366, and vectorize-text `E`, module 7718): the
+   cache called vectorize-text twice per label, once for the triangles and once for the
+   outline edges — two rasters, two contour traces, two simplifications, two clean-pslg runs.
+   The edges are the triangulation's input: the first call now hands them over
+   (`options.__kdEdges`, copied before cdt2d) and the second call is skipped. When the
+   simplified path threw and Plotly fell back to raw contours, nothing is handed over and the
+   second call runs as before. Output byte-identical; report figures 15.6 → 9.7 s (Edge,
+   6 figures, ~1 100 labels).
+7. **Labels composed from per-glyph meshes** (`scripts/plotly_glyph_labels.js`, inserted
+   verbatim before vectorize-text's entry `q`, module 7718): each character is traced once
+   per page and font through Plotly's own chain, and a label is assembled from its
+   characters, placed by `measureText` (pairs, kerning included) after Plotly's own layout
+   of the label (tags, sub/superscripts, line breaks), recorded on a fake context. Everything
+   outside the safe case falls back to Plotly's chain — see the file's header. **Visually
+   identical, not byte-identical** (antialiasing at the glyph outlines: ~0.4 % of the pixels
+   of a capture differ, at the edges of the letters). Validated on 2026-12-02 on the report
+   figures and a stress figure (tags, accents, Greek, Georgia, kerning pairs), default and
+   close-up cameras: 9.7 → 1.1 s with patch 6 (about ×14 against the unpatched chain).
+
 Re-run after every update of `plotly.min.js`:
     uv run scripts/patch_plotly.py
 Idempotent, replacement by replacement (a bundle patched by an older version of this
@@ -58,9 +77,16 @@ replaced: the upstream code has changed, the patch must be re-examined (and may 
 become unnecessary).
 """
 
+import re
 from pathlib import Path
 
 TARGET = Path(__file__).resolve().parent.parent / "ui" / "vendor" / "plotly.min.js"
+# Patch 7: readable source inserted as is; the block between its first line and its end marker
+# is removed before patching, so that an edited file replaces the previous insertion.
+GLYPH_LABELS = (Path(__file__).resolve().parent / "plotly_glyph_labels.js").read_text(encoding="utf-8")
+GLYPH_BLOCK = re.compile(
+    re.escape(GLYPH_LABELS.split("\n", 1)[0]) + r".*?/\* end of kroki-desk glyph labels \*/\n", re.S
+)
 MARKER = "/* kroki-desk: vectorize-text patch (scripts/patch_plotly.py) */\n"
 
 REPLACEMENTS = [
@@ -158,12 +184,32 @@ REPLACEMENTS = [
         "var kc=function(e){return e.map(function(t){return{name:t.name,type:t.type}})};"
         "M=M||kc(kw[0]),T=T||kc(kw[1])}",
     ),
+    # 6. one trace per label: the triangles call hands its edges over to the edges call
+    (
+        "m.triangles=!0;var b=s(c,m);m.triangles=!1;var p=s(c,m),k,M;",
+        "var kdE=m.__kdEdges={};m.triangles=!0;var b=s(c,m);m.triangles=!1;delete m.__kdEdges;"
+        "var p=kdE.e?{edges:kdE.e,positions:kdE.p}:s(c,m),k,M;",
+    ),
+    (
+        "if(c(H,ie),G.polygons||G.polygon||G.polyline)",
+        "if(c(H,ie),j&&G.__kdEdges&&(G.__kdEdges.e=ie.map(function(e){return e.slice()}),"
+        "G.__kdEdges.p=H.map(function(e){return e.slice()})),G.polygons||G.polygon||G.polyline)",
+    ),
+    # 7. labels composed from per-glyph meshes (scripts/plotly_glyph_labels.js)
+    ("function q(V,G,Z,j){var N=64,", GLYPH_LABELS + "function q(V,G,Z,j){var N=64,"),
+    (
+        'Z.direction="ltr";var ae=g(G,Z,V,N,H,ie);return z(ae,j,N)}',
+        'Z.direction="ltr";var kd=kdCompose(V,G,Z,j,N,H,ie);if(kd)return kd;'
+        "var ae=g(G,Z,V,N,H,ie);return z(ae,j,N)}",
+    ),
 ]
 
 
 def main() -> None:
     # Raw bytes: do not let Python rewrite the vendor's line endings.
     text = TARGET.read_bytes().decode("utf-8")
+    original = text
+    text = GLYPH_BLOCK.sub("", text)
     applied = 0
     for olds, new in REPLACEMENTS:
         # Already applied. Not `old not in text`: some replacements keep
@@ -181,7 +227,7 @@ def main() -> None:
             )
         text = text.replace(found[0], new)
         applied += 1
-    if not applied:
+    if text == original:
         print(f"already patched: {TARGET}")
         return
     if not text.startswith(MARKER):
