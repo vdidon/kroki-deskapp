@@ -393,7 +393,7 @@ common** — most of what follows explains how.
   (rpm) without being asked (the deb names install on Debian 12 and Ubuntu
   24.04, where `libgtk-3-0t64` *provides* the old name), but neither bundler
   calls `dpkg-shlibdeps` / rpm's find-requires: no glibc floor, none of the
-  other libraries (fontconfig since the Rust 3D labels, libsoup, dbus…).
+  other libraries (libsoup, dbus…).
   Without the floor, a package installs on an older distro only to crash at
   launch. So the xtask declares: `.deb` → `libc6 (>= <highest GLIBC_ needed>)`
   (the rest comes with libwebkit2gtk); `.rpm` → `<soname>()(64bit)` per
@@ -799,16 +799,6 @@ source, options); a re-render therefore naturally retries errors.
   start-up and per-document `document/transform` timing); log a URL through
   `journal::redact_url`. Shown by the « Journal » dialog (`ui/js/journal.js`), opened
   from the Info dialog (everything) or a plugin card (filtered).
-- `glyphs/` — meshes of the Plotly 3D text labels from the font outlines
-  (command `vectorize_text`, see « Plotly » under Frontend). No
-  Tauri types: testable alone.
-- `triangulate/` — cells of a Plotly `mesh3d` without `i`/`j`/`k` (command
-  `mesh3d_cells`, see « Plotly » under Frontend): **line-for-line port** of
-  the npm modules Plotly bundles (`delaunay-triangulate`,
-  `incremental-convex-hull`, `alpha-shape`, `robust-*`…), so that the cells —
-  vertex order and cell order included — are Plotly's. `cargo test
-  triangulate` checks hashes printed by `scripts/triangulate_reference.cjs`
-  (runs the original modules on the same generated points).
 - `state.rs` — `AppState`, `SettingsState`, etc. (settings persisted in
   `%APPDATA%\kroki-deskapp\settings.json`, next to `plugins\` and, like it,
   outside the Tauri identity folder — `plugins::app_dir`).
@@ -1096,90 +1086,27 @@ source, options); a re-render therefore naturally retries errors.
   the interactive render has succeeded, `hidePairedFallbackImage` hides the image to avoid
   displaying the figure twice. On failure, the PNG stays visible.
   **The vendored bundle is patched** (3.25.1, `scripts/patch_plotly.py`, marker comment at
-  the top of the file): Plotly turns every 3D text label into triangles (vectorize-text),
-  and clean-pslg converted every point to `bn.js` rationals and back even with no edge
-  crossing, while the 8192×1024 canvas was repainted per label — 4 labelled `scatter3d`
-  figures went 9.3 → 3.6 s, meshes byte-identical. Since 3.32.0 it also skips, in the
+  the top of the file) — **performance only, output identical, no runtime hook**: Plotly
+  turns every 3D text label into triangles (vectorize-text), and clean-pslg converted every
+  point to `bn.js` rationals and back even with no edge crossing, while the 8192×1024
+  canvas was repainted per label — 4 labelled `scatter3d` figures went 9.3 → 3.6 s,
+  meshes byte-identical (patches 1-3). Since 3.32.0 it also skips, in the
   isosurface/volume mesh generation, the tetrahedra and cells that draw nothing before
-  allocating their vertices (patch 7, every engine: a 100³ volume 7.7 → 3.0 s, output
-  hash-identical on 1 000 random traces), and gl-shader no longer waits for each
-  `compileShader` (status read only when a link fails, same error) nor links a throwaway
-  program to list a program's uniforms/attributes, kept per (vertex, fragment) source pair
-  (patch 8, every engine: −12 to −14 ms per 3D figure, about 30 %, `toImage` byte-identical).
-  A Rust port of the isosurface/volume generation was prototyped
-  (bit-identical, ~40× faster) and dropped: synchronous WASM refused, Tauri IPC unfit
-  (38–120 MB of mesh back + the collect/redraw cycle). **Re-run the script after updating
-  `plotly.min.js`**: it is idempotent and fails if a pattern is no longer found exactly once.
-  **3D labels built in Rust** (3.32.0, `src-tauri/src/glyphs/` + `ui/js/plotlytext.js`),
-  **experimental, behind the Plotly engine setting** (`SettingsData::plotly_engine`,
-  `"js"` by default / `"rust"`; a string so that a later `"auto"` needs no migration,
-  unknown values read as `"js"`): the setting names the engine, not this feature — the
-  long-term goal is to move as much of Plotly's work as possible to Rust, and each part
-  moved asks `getPlotlyEngine()` (`ui/js/plotlyengine.js`: read by `get_plotly_engine` at
-  the first figure, updated by the dialog and the `plotly-engine-changed` event) instead
-  of adding a setting. With `"js"`: plain `Plotly.newPlot`, Plotly's patched JS chain for
-  every label; a change only affects labels not yet in Plotly's page-lifetime glyph cache
-  — accepted limit:
-  even patched, vectorize-text cost ~10 ms per distinct label, on the main thread. The
-  script also adds a hook to gl-scatter3d's per-(font, text) glyph cache (module 9366):
-  `window.__kdVectorizeText(text, font, options, vectorize, pixelRatio)` is asked on a
-  miss. **Nothing is predicted** (`newPlotRust`, `ui/js/plotlyrust.js` — the collect
-  window shared by every part moved to Rust, one `Plotly.redraw` for all): during
-  `newPlot` the hook answers
-  `false` (empty label, not cached) and runs **Plotly's own layout** of the label on a
-  canvas context that records `fillText` instead of painting (patch 5 stops
-  vectorize-text after its layout) — tags, sub/superscripts, `<br>`, `texttemplate`,
-  per-point fonts come out exactly as Plotly lays them out, each run measured by the
-  webview (`measureText`). One `vectorize_text` call, then `Plotly.redraw` with the
-  figure hidden in between (cost ≈ the redraw, ~60–120 ms; the first `newPlot` without
-  meshes is faster). Two traps: the cache divides fresh meshes by the trace's pixel
-  ratio, 1 at the first `newPlot` but 2 at the redraw — the hook scales meshes back
-  (`firstDivisor`), Plotly's own chain included; and labels first seen outside a
-  collection (axis ticks after a zoom) answer `null`. Rust side: `css` (canvas font
-  shorthand), `fonts/` = **a reproduction of each webview's font engine from its
-  source**: `windows.rs` = Blink over Skia/DirectWrite (`FindFamilyName`, weight/stretch
-  suffixes, simulations stripped as Chromium's `SK_WIN_FONTMGR_NO_SIMULATIONS` does,
-  generics Times New Roman/Arial/**Consolas**, fallback = first family at normal style →
-  hardcoded per-block/per-script lists of `font_fallback_win.cc` → `MapCharacters`),
-  `linux.rs` = WebKitGTK over Skia's fontconfig manager (own FFI: the strong/weak family
-  test needs `FcPatternGetWithBinding`; standard font `sans-serif` tried after the CSS
-  list; fallback = `FcFontSort` + charset score; fontconfig's `embolden`/`matrix`),
-  `none.rs` elsewhere (macOS: everything to Plotly). `layout` = face per character,
-  bidi (LTR base), **word-by-word shaping** (both engines never kern across a space),
-  rustybuzz with cached plans; two layouts per run, exact (Blink) and whole-pixel glyph
-  advances + fractional kerning (WebKitGTK without subpixel positioning) — the one the
-  webview measured wins. `geometry` = outlines, Skia fake bold (stroke size/32 at ≥36 px,
-  i_overlay offset), skew (1/4, or fontconfig's 0.2), lyon tessellation, vectorize-text
-  normalization. **The check**: a run whose advance (±0.1 px) or ink box differs from
-  the webview's `measureText` sends the whole label to Plotly's chain (WebKit reports
-  overflow, not ink, horizontally: left floored at 0, right = advance); so do color
-  emoji and small caps. Measured: 12 350/12 350 runs on WebView2 over 19 fonts/styles,
-  all report labels on WebKitGTK 2.50 (Docker, Xvfb) — advance 0.000 px. The journal
-  logs one line per figure (built / measured differently, with examples).
-  **mesh3d triangulation in Rust** (3.32.0, `src-tauri/src/triangulate/` +
-  `ui/js/plotlymesh.js`, same engine setting): a `mesh3d` without `i`/`j`/`k` is
-  triangulated by Plotly on the main thread — alpha shape (`alphahull > 0`, exact
-  circumradius of every Delaunay tetrahedron: ~10 s for 4 000 points) or 2D Delaunay
-  (`alphahull < 0`, ~0.6 s for 50 000 points). Patch 6 asks
-  `window.__kdMeshCells(alphahull, delaunayaxis, positions)` first, with the positions
-  Plotly computed (data coordinates × `scene.dataScale`, hence a hook inside `convert`
-  and not a pre-computed `i/j/k`: Delaunay is not invariant under the per-axis scale).
-  Same collect/redraw as the labels; the body goes **binary** (`Float64Array`: serde_json
-  without `float_roundtrip` may not read an `f64` back bit for bit). **Identical by
-  construction**, not by tolerance: same exact predicates, same float operations in the
-  JS order, same stable sorts — Delaunay is not unique on co-circular points (grids),
-  and Plotly draws cells in order (transparency), so only a port gives the same mesh.
-  Upstream quirks reproduced on purpose: only `d + 1` Steiner points survive in
-  `delaunay-triangulate` (the first lifted point overwrites the last), glue facets
-  compared by `simplicial-complex`'s ad-hoc `compareCells`. Where upstream recomputes,
-  the port memoizes (pure functions: Laplace minors shared by Cramer's 6 determinants)
-  and adds a provably safe float filter to the 4D orientation (only its sign is used).
-  4 000-point alpha shape 9.9 s → 0.2 s, 50 000-point Delaunay ~0.56 → 0.19 s (the
-  walk of Plotly's point location, O(n^1.5), must be replayed as is). Checked end to
-  end in Edge on the patched bundle: same cells, `Plotly.toImage` byte-identical.
-  Declined (`null`, Plotly's chain): convex hull (`alphahull = 0`, already fast),
-  non-finite or extreme coordinates (outside 1e-50..1e50, where the exact arithmetic
-  would under/overflow differently).
+  allocating their vertices (patch 4: a 100³ volume 7.7 → 3.0 s, output hash-identical
+  on 1 000 random traces), and gl-shader no longer waits for each `compileShader` (status
+  read only when a link fails, same error) nor links a throwaway program to list a
+  program's uniforms/attributes, kept per (vertex, fragment) source pair (patch 5: −12 to
+  −14 ms per 3D figure, about 30 %, `toImage` byte-identical). **Re-run the script after
+  updating `plotly.min.js`**: it is idempotent and fails if a pattern is no longer found
+  exactly once.
+  **No Plotly work in Rust** (decided 2026-12-02): a 3.32.0 development line built the 3D
+  labels from font outlines in Rust (reproducing Blink/DirectWrite and
+  WebKitGTK/fontconfig font resolution) and ported the mesh3d triangulation, behind a
+  « Plotly engine » setting, hooks in the bundle and a collect → IPC → `Plotly.redraw`
+  cycle. Removed before publication: too exotic to maintain for a published project, off
+  by default, and a full port had been measured not worth it (the rest of Plotly is
+  DOM/SVG or WebGL). Speed-ups go into `patch_plotly.py`, inside Plotly's own
+  synchronous code path.
 - `ui/renderer/` — page of the hidden render webview and its vendored engines.
 - Vendors (`ui/vendor/`, `ui/renderer/vendor/`) are pre-built bundles
   committed to the repo. `vendor/dbml.js` is an esbuild bundle of `@softwaretechnik/dbml-renderer`
@@ -1320,9 +1247,8 @@ satisfies the notice requirements, not the bundles.
 - `connect-src` must keep `ipc: http://ipc.localhost` (3.31.0). Without it
   the CSP blocks Tauri's custom-protocol IPC and **every** command silently
   falls back to `postMessage`: JSON only, a raw `tauri::ipc::Response`
-  arrives as an array of numbers instead of an `ArrayBuffer` (5.5 MB of
-  Plotly label meshes: 690 ms vs 92 ms) — the reason `plotlytext.js`
-  decodes both forms.
+  arrives as an array of numbers instead of an `ArrayBuffer` (measured on a
+  5.5 MB binary answer: 690 ms vs 92 ms).
 
 ## Platform constraints
 

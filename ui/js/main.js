@@ -65,7 +65,6 @@ import {
   forgetGitMarks,
   setGitMarksEnabled,
 } from "./gitmarks.js";
-import { setPlotlyEngine } from "./plotlyengine.js";
 
 /** @typedef {import("../../types/ipc").Anchor} Anchor */
 /** @typedef {import("../../types/ipc").TabsPayload} TabsPayload */
@@ -1196,10 +1195,6 @@ async function boot() {
   await listen("git-marks-changed", (e) => {
     if (e.payload.from === currentLabel) return;
     setGitMarksEnabled(e.payload.enabled);
-  });
-  await listen("plotly-engine-changed", (e) => {
-    if (e.payload.from === currentLabel) return;
-    setPlotlyEngine(e.payload.engine);
   });
   // Theme changed in ANOTHER window: the initiating window has already updated
   // locally (cf. settings.js), so we ignore its own echo via `from`.

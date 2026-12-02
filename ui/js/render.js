@@ -12,7 +12,6 @@ import {
   pluginHighlight,
 } from "./plugins.js";
 import { paintSource } from "./sourcehl.js";
-import { newPlotRust } from "./plotlyrust.js";
 
 /** @typedef {import("../../types/ipc").Anchor} Anchor */
 /** @typedef {import("../../types/vendor").MarkdownItStateBlock} MarkdownItStateBlock */
@@ -439,8 +438,7 @@ async function renderPlotly(el, raw, opts = {}) {
   const config = { displaylogo: false, ...(fig.config || {}), responsive: true };
   const Plotly = await ensurePlotly();
   el.replaceChildren(); // removes the « Rendu plotly… » placeholder before Plotly takes over
-  // Parts of Plotly built in Rust with the Rust engine (see plotlyrust.js).
-  await newPlotRust(Plotly, el, data, layout, config);
+  await Plotly.newPlot(el, data, layout, config);
   if (Array.isArray(fig.frames) && fig.frames.length) {
     await Plotly.addFrames(el, fig.frames);
     // Not awaited: the promise resolves when the animation ends.

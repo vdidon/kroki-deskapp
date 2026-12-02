@@ -21,25 +21,7 @@ clean-pslg — for nothing:
 Validated on 2026-10-19: 588 meshes byte-for-byte identical to the original chain
 (full sequence, same font options as Plotly); 4 figures 9.3 → 3.6 s.
 
-4. **Hook for meshes built elsewhere** (module 9366, the per-(font, text) glyph cache of
-   gl-scatter3d): on a cache miss, `window.__kdVectorizeText(text, font, options,
-   vectorize, pixelRatio)` is asked first (the ratio the meshes are about to be divided
-   by). `[triangles, outlines]` skips the two vectorize-text calls;
-   `false` answers an empty label **without caching it** (the app collects the label and
-   redraws the figure once it has the mesh); `null` keeps the chain above. The app builds
-   the meshes from the font outlines in Rust (`src-tauri/src/glyphs/`,
-   `ui/js/plotlytext.js`). Not identical output, by design.
-5. **Layout without raster** (module 7718): a context carrying `__kdRecord` stops
-   vectorize-text right after its layout — the app runs Plotly's own layout of a label
-   (tags, sub/superscripts, line breaks) on a context that records the `fillText` calls.
-6. **Hook for mesh3d cells built elsewhere** (mesh3d `convert`, trace without `i`/`j`/`k`
-   and `alphahull ≠ 0`): `window.__kdMeshCells(alphahull, delaunayaxis, positions)` is
-   asked first, with the positions Plotly computed (scaled to the scene). Cells are used
-   as is; `false` = no cells for now (the app collects the request and redraws the figure
-   once it has them); `null` keeps Plotly's triangulation. The app builds the cells in
-   Rust (`src-tauri/src/triangulate/`, `ui/js/plotlymesh.js`) — identical to Plotly's,
-   order included, checked by `cargo test triangulate`.
-7. **isosurface / volume mesh generation** (`generateIsoMeshes`, isosurface `convert`):
+4. **isosurface / volume mesh generation** (`generateIsoMeshes`, isosurface `convert`):
    each surface level visits every grid cell, and for each of its 5 tetrahedra
    `tryCreateTetra` allocated the 4 vertices as `[x, y, z, value]` arrays *before* testing
    their values — ~58 million short-lived arrays for a 100³ volume of 12 levels. While
@@ -51,7 +33,7 @@ Validated on 2026-10-19: 588 meshes byte-for-byte identical to the original chai
    slices, spaceframe, partial fills, reversed / non-uniform grids, Float32Array, NaN),
    every output array (`_meshX/Y/Z/Intensity/I/J/K`) hash-identical; `newPlot` of a 60³
    volume 1.85 → 0.84 s, 100³ 7.7 → 3.0 s (the rest is Plotly's generic gl3d path).
-8. **Shader compilation of gl3d figures** (gl-shader, modules 5091 and 9405): every 3D
+5. **Shader compilation of gl3d figures** (gl-shader, modules 5091 and 9405): every 3D
    figure has its own WebGL context, hence compiles its ~15 shaders and links its ~14
    programs again. Two waits on the GPU process are removed, the programs are the same:
    - each `compileShader` was followed by a synchronous `getShaderParameter(COMPILE_STATUS)`,
@@ -119,34 +101,7 @@ REPLACEMENTS = [
         "V.__kdDirty=[Math.min(V.width,tt+4*Se),Math.min(V.height,je+4*re),V.height,V.width];"
         "var Ue=l(G.getImageData(0,0,tt,je).data,[je,tt,4]);",
     ),
-    # 4. glyph cache miss: meshes supplied by the app first, or an uncached empty label
-    (
-        (
-            "m.triangles=!0;var b=s(c,m);m.triangles=!1;var p=s(c,m),k,M;",
-            # previous versions of this replacement (3.31.0 development)
-            'var kd=typeof __kdVectorizeText=="function"?__kdVectorizeText(c,f):null;'
-            "m.triangles=!0;var b=kd?kd[0]:s(c,m);m.triangles=!1;var p=kd?kd[1]:s(c,m),k,M;",
-            'var kd=typeof __kdVectorizeText=="function"?__kdVectorizeText(c,f,m,s):null;'
-            "if(kd===!1)return[{cells:[],positions:[]},{edges:[],positions:[]},[[0,0],[0,0]]];"
-            "m.triangles=!0;var b=kd?kd[0]:s(c,m);m.triangles=!1;var p=kd?kd[1]:s(c,m),k,M;",
-        ),
-        'var kd=typeof __kdVectorizeText=="function"?__kdVectorizeText(c,f,m,s,h):null;'
-        "if(kd===!1)return[{cells:[],positions:[]},{edges:[],positions:[]},[[0,0],[0,0]]];"
-        "m.triangles=!0;var b=kd?kd[0]:s(c,m);m.triangles=!1;var p=kd?kd[1]:s(c,m),k,M;",
-    ),
-    # 5. recording context: layout only
-    (
-        "var ae=g(G,Z,V,N,H,ie);return z(ae,j,N)",
-        "var ae=g(G,Z,V,N,H,ie);return Z.__kdRecord?null:z(ae,j,N)",
-    ),
-    # 6. mesh3d triangulation: cells supplied by the app first, or none for now
-    (
-        "else e.alphahull===0?a=kDt(i):e.alphahull>0?a=EDt(e.alphahull,i):a=IDt(e.delaunayaxis,i);",
-        'else{var kd=e.alphahull!==0&&typeof __kdMeshCells=="function"'
-        "?__kdMeshCells(e.alphahull,e.delaunayaxis,i):null;"
-        "kd===!1?a=[]:kd?a=kd:e.alphahull===0?a=kDt(i):e.alphahull>0?a=EDt(e.alphahull,i):a=IDt(e.delaunayaxis,i)}",
-    ),
-    # 7. isosurface/volume: reject the tetrahedra (`Le` = tryCreateTetra) and cells
+    # 4. isosurface/volume: reject the tetrahedra (`Le` = tryCreateTetra) and cells
     #    (`me` = addCube) that draw nothing before allocating their vertices.
     #    `e` = the trace, `re` = inRange, `a` / `o` = drawingSurface / drawingSpaceframe.
     (
@@ -162,7 +117,7 @@ REPLACEMENTS = [
         "+re(kv[jt],ei,qr)+re(kv[or],ei,qr)+re(kv[mr],ei,qr)+re(kv[Ar],ei,qr);"
         "if(kn===0||kn===8)return!1}var jr=!1;",
     ),
-    # 8. gl-shader: no synchronous wait per compiled shader (checked on a failed link
+    # 5. gl-shader: no synchronous wait per compiled shader (checked on a failed link
     #    only), and the throwaway link that listed uniforms/attributes made once per
     #    (vertex, fragment) pair. Module 5091 (shader cache) then 9405 (update).
     (

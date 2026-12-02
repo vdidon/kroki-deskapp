@@ -9,7 +9,6 @@ import { applyTheme } from "./theme.js";
 import { openPlugins } from "./plugins_ui.js";
 import { ICON_GROUPS, applyIcons } from "./icons.js";
 import { setGitMarksEnabled } from "./gitmarks.js";
-import { setPlotlyEngine } from "./plotlyengine.js";
 import { getLanguages, getLanguageSetting, loadLocale, onLocaleChange, t } from "./i18n.js";
 
 /** @typedef {import("../../types/ipc").SettingsInfo} SettingsInfo */
@@ -31,16 +30,6 @@ const supportedHint = /** @type {HTMLElement} */ (document.getElementById("suppo
 const serverHint = /** @type {HTMLElement} */ (document.getElementById("server-hint"));
 const updateCheck = /** @type {HTMLInputElement} */ (document.getElementById("update-check"));
 const gitMarks = /** @type {HTMLInputElement} */ (document.getElementById("git-marks"));
-/** Plotly engine switch: checked = "rust". */
-const plotlyRust = /** @type {HTMLInputElement} */ (document.getElementById("plotly-engine"));
-const plotlyJsSide = /** @type {HTMLButtonElement} */ (document.getElementById("plotly-engine-js"));
-const plotlyRustSide = /** @type {HTMLButtonElement} */ (document.getElementById("plotly-engine-rust"));
-
-/** Emphasizes the active side of the JS ⟷ Rust switch. */
-function syncPlotlySwitch() {
-  plotlyJsSide.classList.toggle("active", !plotlyRust.checked);
-  plotlyRustSide.classList.toggle("active", plotlyRust.checked);
-}
 const errorEl = /** @type {HTMLElement} */ (document.getElementById("settings-error"));
 
 /** @type {(() => void) | null} */
@@ -172,8 +161,6 @@ export async function openSettings() {
   serverPort.value = String(s.server_port);
   updateCheck.checked = s.update_check;
   gitMarks.checked = s.git_marks;
-  plotlyRust.checked = s.plotly_engine === "rust";
-  syncPlotlySwitch();
   supportedInfo = s;
   updateSupportedHint();
   updateServerHint();
@@ -192,15 +179,6 @@ export function initSettings(savedCallback) {
   engineExternal.addEventListener("change", () => {
     syncEngine();
     urlInput.focus();
-  });
-  plotlyRust.addEventListener("change", syncPlotlySwitch);
-  plotlyJsSide.addEventListener("click", () => {
-    plotlyRust.checked = false;
-    syncPlotlySwitch();
-  });
-  plotlyRustSide.addEventListener("click", () => {
-    plotlyRust.checked = true;
-    syncPlotlySwitch();
   });
   serverPort.addEventListener("input", updateServerHint);
 
@@ -231,8 +209,6 @@ export function initSettings(savedCallback) {
     serverPort.value = "8442";
     updateCheck.checked = true;
     gitMarks.checked = true;
-    plotlyRust.checked = false;
-    syncPlotlySwitch();
     updateServerHint();
   });
   /** @type {HTMLElement} */ (document.getElementById("settings-cancel")).addEventListener("click", () => {
@@ -257,7 +233,6 @@ export function initSettings(savedCallback) {
         icons: iconWork,
         updateCheck: updateCheck.checked,
         gitMarks: gitMarks.checked,
-        plotlyEngine: plotlyRust.checked ? "rust" : "js",
       });
       // Language: reload the catalog BEFORE `onSaved`, whose re-render must
       // already produce messages in the new language. Also when the effective
@@ -269,7 +244,6 @@ export function initSettings(savedCallback) {
       applyTheme(themeSelect.value);
       applyIcons(iconWork);
       setGitMarksEnabled(gitMarks.checked);
-      setPlotlyEngine(plotlyRust.checked ? "rust" : "js");
       dialog.close();
       onSaved?.();
     } catch (err) {

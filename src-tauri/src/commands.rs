@@ -8,14 +8,11 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
 use crate::engine;
-use crate::glyphs;
 use crate::i18n;
-use crate::journal;
 use crate::kroki::{self, KrokiState};
 use crate::manager;
 use crate::server;
 use crate::state::{AppState, SettingsData, SettingsState, TabsPayload};
-use crate::triangulate;
 
 #[derive(Serialize)]
 pub struct DocPayload {
@@ -410,21 +407,6 @@ pub fn get_icons(settings: State<SettingsState>) -> BTreeMap<String, bool> {
     settings.0.lock().unwrap().icons.clone()
 }
 
-/// Plotly engine (`"js"` / `"rust"`, setting): read by `plotlyengine.js` at
-/// the first figure, without the cost of `get_settings`.
-#[tauri::command]
-pub fn get_plotly_engine(settings: State<SettingsState>) -> String {
-    known_plotly_engine(&settings.0.lock().unwrap().plotly_engine).to_string()
-}
-
-/// Known engine names; anything else (older or newer settings file) is `"js"`.
-fn known_plotly_engine(value: &str) -> &'static str {
-    match value {
-        "rust" => "rust",
-        _ => "js",
-    }
-}
-
 // IPC boundary: the flat argument list is the natural shape of a Tauri
 // command (grouping them would only add a transport struct).
 #[allow(clippy::too_many_arguments)]
@@ -441,7 +423,6 @@ pub fn set_settings(
     icons: BTreeMap<String, bool>,
     update_check: bool,
     git_marks: bool,
-    plotly_engine: String,
 ) -> Result<(), String> {
     let url = external_url.trim().trim_end_matches('/').to_string();
     if !url.is_empty() && !url.starts_with("http://") && !url.starts_with("https://") {
@@ -464,12 +445,9 @@ pub fn set_settings(
     let previous_locale = i18n::current();
     let locale = i18n::set_language(&language);
     let git_marks_changed;
-    let plotly_engine = known_plotly_engine(&plotly_engine).to_string();
-    let plotly_engine_changed;
     {
         let mut s = settings.0.lock().unwrap();
         git_marks_changed = s.git_marks != git_marks;
-        plotly_engine_changed = s.plotly_engine != plotly_engine;
         // Not exposed in the Settings (« Réglages ») dialog: preserved as is (fed by
         // plugins::install_plugin / uninstall_plugin and updates::check_update).
         let removed_plugins = std::mem::take(&mut s.removed_plugins);
@@ -485,7 +463,6 @@ pub fn set_settings(
             update_check,
             update_checked_at,
             git_marks,
-            plotly_engine: plotly_engine.clone(),
         };
     }
     save_settings(&app);
@@ -516,12 +493,6 @@ pub fn set_settings(
         let _ = app.emit(
             "git-marks-changed",
             json!({ "enabled": git_marks, "from": window.label() }),
-        );
-    }
-    if plotly_engine_changed {
-        let _ = app.emit(
-            "plotly-engine-changed",
-            json!({ "engine": plotly_engine, "from": window.label() }),
         );
     }
     Ok(())
@@ -576,92 +547,6 @@ pub async fn read_data_file(base_dir: String, rel: String) -> Result<String, Str
         return Err(tr!("error.data_file.json_only"));
     }
     read_confined(&base_dir, &rel).map_err(|e| e.message)
-}
-
-/// Meshes of the Plotly 3D text labels of a figure, built from the font
-/// outlines (see `glyphs/mod.rs`): binary answer (`ArrayBuffer` on the JS side,
-/// format in `glyphs::encode`), handed to Plotly's cache by
-/// `ui/js/plotlytext.js`. Off the main thread: CPU work.
-#[tauri::command]
-pub async fn vectorize_text(labels: Vec<glyphs::LabelRequest>) -> tauri::ipc::Response {
-    let bytes = tauri::async_runtime::spawn_blocking(move || {
-        let t0 = std::time::Instant::now();
-        let (meshes, report) = glyphs::vectorize(&labels);
-        let summary = report.summary(labels.len(), t0.elapsed().as_millis());
-        if report.mismatched > 0 {
-            journal::warn("plotly", summary);
-        } else {
-            journal::info("plotly", summary);
-        }
-        glyphs::encode(&meshes)
-    })
-    .await
-    .unwrap_or_default();
-    tauri::ipc::Response::new(bytes)
-}
-
-/// Cells of a Plotly `mesh3d` trace given without `i`/`j`/`k` — alpha shape
-/// or 2D Delaunay — built like Plotly's own JS chain (`triangulate/`), for
-/// `ui/js/plotlymesh.js`. Raw body, `f64` little-endian: `[alphahull, axis
-/// (0 = x, 1 = y, 2 = z), x0, y0, z0, x1, …]` — the positions Plotly computed
-/// (binary: serde_json without `float_roundtrip` may not read an `f64` back
-/// bit for bit, and the triangulation is exact). Answer, `u32`: `[1, i0, j0,
-/// k0, …]`, or `[0]` when the cells are left to Plotly. Off the main thread.
-#[tauri::command]
-pub async fn mesh3d_cells(
-    request: tauri::ipc::Request<'_>,
-) -> Result<tauri::ipc::Response, String> {
-    let tauri::ipc::InvokeBody::Raw(body) = request.body() else {
-        return Err("mesh3d_cells: raw body expected".into());
-    };
-    if body.len() % 8 != 0 || body.len() < 16 {
-        return Err("mesh3d_cells: malformed body".into());
-    }
-    let values: Vec<f64> = body
-        .as_chunks::<8>()
-        .0
-        .iter()
-        .map(|b| f64::from_le_bytes(*b))
-        .collect();
-    let bytes = tauri::async_runtime::spawn_blocking(move || {
-        let (alphahull, axis, positions) = (values[0], values[1], &values[2..]);
-        let points = positions.len() / 3;
-        let what = if alphahull > 0.0 {
-            "alpha shape"
-        } else {
-            "Delaunay"
-        };
-        let t0 = std::time::Instant::now();
-        let axis = if (0.0..=2.0).contains(&axis) && axis.fract() == 0.0 {
-            axis as usize
-        } else {
-            usize::MAX
-        };
-        let Some(cells) = triangulate::mesh3d_cells(alphahull, axis, positions) else {
-            journal::info(
-                "plotly",
-                format!("mesh3d {what} of {points} points left to Plotly"),
-            );
-            return 0u32.to_le_bytes().to_vec();
-        };
-        journal::info(
-            "plotly",
-            format!(
-                "mesh3d {what} of {points} points: {} triangles in {} ms",
-                cells.len(),
-                t0.elapsed().as_millis()
-            ),
-        );
-        let mut out = Vec::with_capacity(4 + 12 * cells.len());
-        out.extend_from_slice(&1u32.to_le_bytes());
-        for v in cells.iter().flatten() {
-            out.extend_from_slice(&v.to_le_bytes());
-        }
-        out
-    })
-    .await
-    .map_err(|e| e.to_string())?;
-    Ok(tauri::ipc::Response::new(bytes))
 }
 
 /// Failure of a confined read. `not_found` is only true for a path that

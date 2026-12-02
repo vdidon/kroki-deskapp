@@ -52,13 +52,12 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
   a double-click in Explorer or the command line — opened in its new window,
   which then fell back behind the window already open as soon as its
   documents were loaded. The session's window now stays in front.
-- **3D isosurfaces and volumes draw twice as fast or more**, whatever the
-  Plotly engine: a 100³ volume took about 8 seconds with the window frozen,
-  now about 3; a 60³ one, 1.9 → 0.8 s. Plotly no longer prepares the parts
+- **3D isosurfaces and volumes draw twice as fast or more**: a 100³ volume
+  took about 8 seconds with the window frozen, now about 3; a 60³ one,
+  1.9 → 0.8 s. Plotly no longer prepares the parts
   of the grid where nothing is drawn. The figures are exactly the same.
-- **3D Plotly figures appear about 30 % faster**, whatever the Plotly
-  engine: every 3D figure compiled its graphics shaders one at a time,
-  waiting for each, and prepared each of them twice. A small 3D scatter or
+- **3D Plotly figures appear about 30 % faster**: every 3D figure compiled
+  its graphics shaders one at a time, waiting for each, and prepared each of them twice. A small 3D scatter or
   mesh now takes about 30 ms instead of 42, a surface 46 instead of 64. The
   figures are exactly the same, and a graphics card that cannot compile a
   shader still gets the same error message.
@@ -68,28 +67,6 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
   width at once.
 
 ### Changed
-- **Experimental Rust engine for Plotly** (Settings → « Plotly engine »,
-  JS ⟷ ⚡ Rust, JS by default): the parts of Plotly's work the application
-  takes over run in Rust. First of them, the 3D text labels: the text
-  labels of a `scatter3d` are built from the font outlines, on Windows and
-  Linux (well under a millisecond per label), instead of being traced from
-  a canvas image in the window (about 10 ms each, with the window frozen):
-  on a report with five figures and 640 labels, the window is no longer
-  frozen for about 8 seconds. The text is the same, in the same font, laid
-  out by Plotly's own rules, and slightly smoother. Everything is covered:
-  markup (`<b>`, `<i>`, `<sup>`, `<sub>`, `<br>`), `texttemplate`,
-  right-to-left and mixed scripts, characters taken from another font,
-  synthetic bold and italic, variable fonts. Every label is checked against
-  the window's own measurement of the text; one that differs, a color
-  emoji or small capitals are drawn by Plotly. The setting applies to what
-  is not yet drawn in the window. With JS (default), Plotly does all the
-  work itself, as before.
-- The Rust Plotly engine also **triangulates 3D meshes given as point
-  clouds** (`mesh3d` without `i`/`j`/`k`): an alpha shape (`alphahull`) of
-  4 000 points no longer freezes the window for 10 seconds (0.2 s, off the
-  window), a 50 000-point surface (`delaunayaxis`) takes a third of the
-  time. The triangles are exactly Plotly's, in the same order: the code is
-  a faithful port of the JavaScript Plotly uses, exact arithmetic included.
 - The third-party licenses now list the WebGL modules built into Plotly
   (146 packages that were missing).
 

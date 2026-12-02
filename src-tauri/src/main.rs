@@ -11,7 +11,6 @@ mod commands;
 mod drop_target;
 mod engine;
 mod git;
-mod glyphs;
 mod journal;
 mod kroki;
 mod manager;
@@ -19,7 +18,6 @@ mod plugins;
 mod server;
 mod session;
 mod state;
-mod triangulate;
 mod updates;
 mod watcher;
 
@@ -123,7 +121,6 @@ fn main() {
             commands::get_window_state,
             commands::read_document,
             commands::git_changes,
-            commands::get_plotly_engine,
             commands::render_diagram,
             commands::renderer_ready,
             commands::render_job_done,
@@ -153,8 +150,6 @@ fn main() {
             commands::open_link,
             commands::take_pending_anchors,
             commands::read_data_file,
-            commands::vectorize_text,
-            commands::mesh3d_cells,
             commands::export_html,
             commands::save_session,
             plugins::list_plugins,

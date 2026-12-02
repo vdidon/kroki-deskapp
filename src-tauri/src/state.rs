@@ -105,12 +105,6 @@ pub struct SettingsData {
     /// `HEAD`, dot on the tab), see `git.rs`. On by default; `serde(default)`
     /// turns it on for a settings file written before it existed.
     pub git_marks: bool,
-    /// Plotly engine: `"js"` = Plotly does everything in the window (default);
-    /// `"rust"` = what the application has taken over runs in Rust —
-    /// experimental, today the 3D text labels (`glyphs/`, `ui/js/plotlytext.js`).
-    /// A string, not a bool, so that a later `"auto"` (Rust once validated)
-    /// needs no migration; unknown values are read as `"js"`.
-    pub plotly_engine: String,
 }
 
 impl Default for SettingsData {
@@ -126,7 +120,6 @@ impl Default for SettingsData {
             update_check: true,
             update_checked_at: 0,
             git_marks: true,
-            plotly_engine: "js".to_string(),
         }
     }
 }

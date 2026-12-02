@@ -228,18 +228,6 @@
         flags the tab: yellow also when lines were only deleted,
         <span class="git-swatch git-swatch-deleted"></span>&nbsp;red when the file itself was deleted.
       </p>
-      <div class="settings-row settings-switch-row">
-        <span class="settings-switch-title" id="plotly-engine-title" data-i18n="settings.plotly_engine.label">Plotly engine</span>
-        <button type="button" class="settings-switch-side" id="plotly-engine-js" data-i18n="settings.plotly_engine.js">JS</button>
-        <input type="checkbox" role="switch" class="settings-switch" id="plotly-engine" aria-labelledby="plotly-engine-title" />
-        <button type="button" class="settings-switch-side" id="plotly-engine-rust" data-i18n="settings.plotly_engine.rust">⚡ Rust (experimental)</button>
-      </div>
-      <p class="settings-hint" data-i18n="settings.plotly_engine.hint">
-        JS: Plotly does all the work in the window, as in Plotly. Rust: the application does the
-        parts it has taken over, faster — for now, the text labels of 3D figures, each one checked
-        against the window's own measurement of the text (one that differs is still drawn by
-        Plotly). Applies to what is not yet drawn in this window.
-      </p>
       </section>
       <!-- Two sections, two directions: what renders the diagrams the application
            displays, and what the application serves to other tools. The local API

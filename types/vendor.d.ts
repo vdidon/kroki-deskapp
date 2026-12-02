@@ -143,7 +143,6 @@ export interface Plotly {
     config?: Record<string, unknown>,
   ): Promise<PlotlyHTMLElement>;
   relayout(el: HTMLElement, update: Record<string, unknown>): Promise<PlotlyHTMLElement>;
-  redraw(el: HTMLElement): Promise<PlotlyHTMLElement>;
   addFrames(el: HTMLElement, frames: unknown[]): Promise<void>;
   animate(
     el: HTMLElement,
@@ -152,52 +151,8 @@ export interface Plotly {
   ): Promise<void>;
 }
 
-/** Font object of the glyph cache of gl-scatter3d (module 9366 of the bundle). */
-export interface PlotlyGlyphFont {
-  family: string;
-  weight: string;
-  style: string;
-  variant: string;
-}
-
-/** `[triangles, outlines]` as two vectorize-text calls return them, in em units. */
-export type PlotlyGlyphMeshes = [
-  { cells: number[][]; positions: number[][] },
-  { edges: number[][]; positions: number[][] },
-];
-
-/**
- * vectorize-text (module 4359 of the bundle), handed to the hook: with a
- * `context` carrying `__kdRecord` it stops after the layout (patch 5).
- */
-export type VectorizeText = (text: string, options: Record<string, unknown>) => unknown;
-
 declare global {
   interface Window {
-    /**
-     * Hook added by `scripts/patch_plotly.py`, asked on a glyph cache miss:
-     * meshes, `false` = empty label not cached (collected, redrawn later),
-     * `null` = Plotly vectorizes the text itself (plotlytext.js).
-     */
-    __kdVectorizeText?: (
-      text: string,
-      font: PlotlyGlyphFont,
-      options: Record<string, unknown>,
-      vectorize: VectorizeText,
-      /** Pixel ratio the cache divides the meshes by (none if 1). */
-      pixelRatio?: number,
-    ) => PlotlyGlyphMeshes | false | null;
-    /**
-     * Hook added by `scripts/patch_plotly.py` (patch 6), asked by the mesh3d
-     * `convert` of a trace without `i`/`j`/`k` and with `alphahull ≠ 0`, with
-     * the positions Plotly computed: cells, `false` = none for now (collected,
-     * redrawn later), `null` = Plotly triangulates itself (plotlymesh.js).
-     */
-    __kdMeshCells?: (
-      alphahull: number,
-      delaunayaxis: string,
-      positions: number[][],
-    ) => number[][] | false | null;
     markdownit(options?: MarkdownItOptions): MarkdownIt;
     hljs: Hljs;
     DOMPurify: DOMPurify;

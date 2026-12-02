@@ -84,19 +84,9 @@ NPM = [
 
 # Packages of `NPM` that ship prebuilt code with its own lockfile, invisible to
 # `npm install`: subfolder → where the named packages of that tree end up.
-# plotly.js bundles `stackgl_modules` (its WebGL traces and 3D geometry); the
-# mesh3d triangulation part of it is also ported to Rust (src-tauri/src/triangulate/).
-_PORTED = "in ui/vendor/plotly.min.js; ported to Rust in src-tauri/src/triangulate/"
+# plotly.js bundles `stackgl_modules` (its WebGL traces and 3D geometry).
 PREBUILT = {
-    "plotly.js": ("stackgl_modules", {name: _PORTED for name in (
-        "alpha-complex", "alpha-shape", "boundary-cells", "cell-orientation",
-        "circumcenter", "circumradius", "compare-cell", "compare-oriented-cell",
-        "delaunay-triangulate", "dup", "incremental-convex-hull",
-        "reduce-simplicial-complex", "robust-compress", "robust-determinant",
-        "robust-linear-solve", "robust-orientation", "robust-scale", "robust-sum",
-        "simplicial-complex", "simplicial-complex-boundary", "two-product",
-        "two-sum", "uniq",
-    )}),
+    "plotly.js": ("stackgl_modules", {}),
 }
 
 # Declared license fields that are not SPDX identifiers, and packages declaring

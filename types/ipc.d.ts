@@ -26,24 +26,6 @@ export interface TabsPayload {
   active: number | null;
 }
 
-/** `glyphs::RunRequest`: one `fillText` of Plotly's layout of a 3D label. */
-export interface RunRequest {
-  text: string;
-  /** Canvas `font`, as serialized by the webview. */
-  font: string;
-  /** Run origin on the canvas (alphabetic baseline, y down). */
-  x: number;
-  y: number;
-  /** The webview's `measureText`: advance width and ink box. */
-  width: number;
-  ink: [left: number, right: number, ascent: number, descent: number];
-}
-
-/** `glyphs::LabelRequest`: a Plotly 3D label, as the runs of its layout. */
-export interface LabelRequest {
-  runs: RunRequest[];
-}
-
 /** `commands::DocPayload`. */
 export interface DocPayload {
   id: number;
@@ -54,9 +36,6 @@ export interface DocPayload {
 }
 
 /** `state::SettingsData` (persisted in settings.json). */
-/** `SettingsData::plotly_engine`: where Plotly's work runs. */
-export type PlotlyEngine = "js" | "rust";
-
 export interface SettingsData {
   external_url: string;
   server_enabled: boolean;
@@ -69,8 +48,6 @@ export interface SettingsData {
   update_check: boolean;
   update_checked_at: number;
   git_marks: boolean;
-  /** `"rust"` = experimental, `"js"` by default. */
-  plotly_engine: PlotlyEngine;
 }
 
 /**
@@ -187,8 +164,6 @@ export interface I18nPayload {
 }
 
 type NoArgs = Record<string, never>;
-/** Binary payload (`tauri::ipc::Request` body on the Rust side). */
-type RawBody = Uint8Array;
 
 /** Command → { args, ret }. Key = name passed to `invoke`. */
 export interface Commands {
@@ -237,25 +212,13 @@ export interface Commands {
       icons: Record<string, boolean>;
       updateCheck: boolean;
       gitMarks: boolean;
-      plotlyEngine: PlotlyEngine;
     };
     ret: void;
   };
   open_link: { args: { baseDir: string; href: string }; ret: void };
   /** `null` = no marks (setting off, outside a repository, ignored file…). */
   git_changes: { args: { docId: number }; ret: GitChanges | null };
-  get_plotly_engine: { args: NoArgs; ret: PlotlyEngine };
   read_data_file: { args: { baseDir: string; rel: string }; ret: string };
-  /**
-   * Binary `tauri::ipc::Response`: meshes in the `glyphs::encode` format —
-   * `ArrayBuffer` over the custom-protocol IPC, byte array over `postMessage`.
-   */
-  vectorize_text: { args: { labels: LabelRequest[] }; ret: ArrayBuffer | number[] };
-  /**
-   * Raw body: `f64` `[alphahull, axis, x0, y0, z0, …]`. Binary answer: `u32`
-   * `[1, i0, j0, k0, …]` or `[0]` (left to Plotly) — see `commands::mesh3d_cells`.
-   */
-  mesh3d_cells: { args: RawBody; ret: ArrayBuffer | number[] };
   export_html: { args: { suggestedName: string; html: string }; ret: boolean };
   save_session: { args: NoArgs; ret: boolean };
   // plugins.rs
@@ -293,7 +256,6 @@ export interface Events {
   "locale-changed": Broadcast & { locale: string };
   "icons-changed": Broadcast & { icons: Record<string, boolean> };
   "git-marks-changed": Broadcast & { enabled: boolean };
-  "plotly-engine-changed": Broadcast & { engine: PlotlyEngine };
   /** `index` or `HEAD` of a watched repository rewritten (commit, reset…). */
   "git-changed": null;
   "plugins-changed": PluginInfo[];

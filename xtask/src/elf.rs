@@ -2,8 +2,8 @@
 //!
 //! Neither bundler computes them: the `.deb` gets `libwebkit2gtk-4.1-0` and
 //! `libgtk-3-0` from tauri-cli and the `.rpm` their two sonames, nothing more —
-//! no glibc floor, none of the other libraries the binary links (fontconfig,
-//! libsoup, dbus…). `rpmbuild` and `dpkg-shlibdeps` would read them from the
+//! no glibc floor, none of the other libraries the binary links (libsoup,
+//! dbus…). `rpmbuild` and `dpkg-shlibdeps` would read them from the
 //! ELF; the Tauri bundlers do not call them, so the xtask does it here, on the
 //! binary that is about to be packaged:
 //!
