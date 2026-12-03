@@ -69,6 +69,26 @@ Validated on 2026-10-19: 588 meshes byte-for-byte identical to the original chai
    figures and a stress figure (tags, accents, Greek, Georgia, kerning pairs), default and
    close-up cameras: 9.7 → 1.1 s with patch 6 (about ×14 against the unpatched chain).
 
+8. **Semi-transparent 3D text and the back walls** (Plotly scatter3d, gl-scatter3d module 8418,
+   gl-plot3d's render loop). Two upstream rendering defects, most visible on underscores:
+   - gl-plot3d draws every object with alpha into an accumulation framebuffer that has no
+     antialiasing (WebGL1, no multisampling), composited over the scene afterwards. A "_" at
+     9 px is ~0.5 px thick: depending on the label's sub-pixel position it covers a row of
+     pixel centres or none, and vanishes. Plotly's text object is now tagged (`kdText`) and,
+     when its colour has alpha, drawn last in the main (antialiased) framebuffer instead,
+     with the same blending (`ONE, ONE_MINUS_SRC_ALPHA` per object = the accumulation and
+     its composite), depth-tested against the opaque objects, writing no depth. Markers and
+     other transparent objects keep the accumulation pass (moving them washed out markers in
+     front of a translucent surface). Side effect: semi-transparent text behind a translucent
+     surface is no longer attenuated by it.
+   - the axes (back walls, grids) wrote depth, so a label near a wall lost the part of its
+     screen-space billboard where the wall plane was closer — partly or wholly hidden, opaque
+     labels included. Every object lies in front of the back walls: the axes now write no
+     depth.
+   Validated on 2026-12-02 (Edge headless): underscores back on the report figures; surface,
+   translucent surface, mesh3d, isosurface, markers ≤ 60 px of antialiasing noise; time
+   unchanged.
+
 Re-run after every update of `plotly.min.js`:
     uv run scripts/patch_plotly.py
 Idempotent, replacement by replacement (a bundle patched by an older version of this
@@ -194,6 +214,36 @@ REPLACEMENTS = [
         "if(c(H,ie),G.polygons||G.polygon||G.polyline)",
         "if(c(H,ie),j&&G.__kdEdges&&(G.__kdEdges.e=ie.map(function(e){return e.slice()}),"
         "G.__kdEdges.p=H.map(function(e){return e.slice()})),G.polygons||G.polygon||G.polyline)",
+    ),
+    # 8. scatter3d: tag the text object
+    (
+        "this.textMarkers=YPe(a),this.textMarkers._trace=this,this.textMarkers.highlightScale=1,",
+        "this.textMarkers=YPe(a),this.textMarkers._trace=this,this.textMarkers.highlightScale=1,this.textMarkers.kdText=!0,",
+    ),
+    # 8. gl-scatter3d: alpha text stays out of the (non-antialiased) accumulation pass
+    (
+        "g.isTransparent=function(){if(this.hasAlpha)return!0;",
+        "g.isTransparent=function(){if(this.hasAlpha&&!this.kdText)return!0;",
+    ),
+    # 8. its main geometry is drawn by kdDrawText only, projections not there
+    (
+        "function re(be,Be,Le,me,Pe,ce,He){var lt=Le.gl;if((ce===Le.projectHasAlpha||He)&&_e(Be,Le,me,Pe),ce===Le.hasAlpha||He){",
+        "function re(be,Be,Le,me,Pe,ce,He){var lt=Le.gl;if((ce===Le.projectHasAlpha||He)&&!Le.kdMainOnly&&_e(Be,Le,me,Pe),ce===Le.hasAlpha&&(!ce||!Le.kdText||Le.kdMainOnly)||He){",
+    ),
+    # 8. kdDrawText: same blending as accumulation + composite, no depth write
+    (
+        "g.drawTransparent=function(be){var Be=this.useOrtho?this.orthoShader:this.shader;re(Be,this.projectShader,this,be,this.pixelRatio,!0,!1)},",
+        "g.drawTransparent=function(be){var Be=this.useOrtho?this.orthoShader:this.shader;re(Be,this.projectShader,this,be,this.pixelRatio,!0,!1)},g.kdDrawText=function(be){if(!this.kdText||!this.hasAlpha)return;var gl=this.gl;gl.enable(gl.BLEND),gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA),gl.depthMask(!1),this.kdMainOnly=!0;try{re(this.useOrtho?this.orthoShader:this.shader,this.projectShader,this,be,this.pixelRatio,!0,!1)}finally{this.kdMainOnly=!1,gl.depthMask(!0),gl.disable(gl.BLEND)}},",
+    ),
+    # 8. gl-plot3d: axes write no depth
+    (
+        "var jr=!1;ie.enable&&(jr=jr||ie.isTransparent(),ie.draw(Be))",
+        "var jr=!1;ie.enable&&(jr=jr||ie.isTransparent(),z.depthMask(!1),ie.draw(Be),z.depthMask(!0))",
+    ),
+    # 8. gl-plot3d: semi-transparent text last, in the main framebuffer
+    (
+        "Se=!1;for(var rt=0;rt<je;++rt)Ee[rt].dirty=!1",
+        "z.enable(z.DEPTH_TEST),z.depthFunc(z.LEQUAL);for(var rt=0;rt<je;++rt)Ee[rt].kdDrawText&&Ee[rt].kdDrawText(Be);Se=!1;for(var rt=0;rt<je;++rt)Ee[rt].dirty=!1",
     ),
     # 7. labels composed from per-glyph meshes (scripts/plotly_glyph_labels.js)
     ("function q(V,G,Z,j){var N=64,", GLYPH_LABELS + "function q(V,G,Z,j){var N=64,"),

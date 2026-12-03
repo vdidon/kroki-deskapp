@@ -71,6 +71,14 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
   The text looks the same; only the antialiasing at the edge of the letters
   differs. Scripts other than Latin, Greek and Cyrillic, ligatures and
   letters that overlap are still traced as before.
+- **Underscores and label ends no longer vanish from 3D Plotly figures**:
+  in a `scatter3d`, the underscores of semi-transparent text labels
+  (`rgba(…)` text colors) disappeared at random — they were drawn without
+  antialiasing, and an underscore is thinner than a pixel at usual sizes —
+  and a label next to the back walls of the 3D box could lose its end, or
+  vanish entirely, behind them. Semi-transparent labels are now drawn as
+  smoothly as opaque ones, with the same colors, and the walls no longer hide
+  anything in front of them.
 - **Plotly figures follow the window's size**: once displayed, a figure
   kept its width when the window was resized — noticeable in a window
   narrower than the reading column, or in full width. It now fits the new

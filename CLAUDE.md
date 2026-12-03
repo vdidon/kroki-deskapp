@@ -1103,7 +1103,10 @@ source, options); a re-render therefore naturally retries errors.
   meshes — each character traced once per page and font through Plotly's own chain, placed
   by `measureText` pairs after Plotly's own layout of the label, recorded on a fake context;
   non-Latin scripts, ligatures/overlapping pairs (checked by raster once per pair) and odd
-  widths fall back to Plotly's chain. Its source is **readable**, in
+  widths fall back to Plotly's chain. Patch 8 fixes two upstream rendering defects: semi-transparent text lost its underscores
+  (gl-plot3d's non-antialiased accumulation pass; the text object is drawn last in the
+  main framebuffer instead) and the back walls hid the ends of labels near them (axes now
+  write no depth). Patch 7's source is **readable**, in
   `scripts/plotly_glyph_labels.js` (inserted verbatim, between its first line and its end
   marker, which the script replaces on every run). Report figures (~1 100 labels): 15.6 →
   ~1.1–2 s in Edge headless; WebKitGTK not measured. Bench: Edge headless + CDP, captures
