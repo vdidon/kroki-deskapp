@@ -21,7 +21,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "..");
 const require = createRequire(import.meta.url);
 const katex = require(path.join(repo, "ui/vendor/katex/katex.min.js"));
-const { texToMarkdown, docLanguage } = await import(
+const { texToMarkdown, docLanguage, inputsOf, inputCandidates } = await import(
   "file:///" + path.join(repo, "plugins/latex-doc/tex.js").replace(/\\/g, "/")
 );
 const { highlightLatex } = await import(
@@ -888,6 +888,53 @@ group("PDF fidelity: compared with pdflatex (numbering, tables, glue)", () => {
 
 // --------------------------------------------------------------------------- //
 // Real documents passed as arguments
+group("\\input and \\include", () => {
+  const names = inputsOf(
+    "\\documentclass{article}\n\\input{preambule}\n% \\input{commented}\n\\usepackage[utf8]{inputenc}\n" +
+      "\\begin{document}\n\\include{chap1} et \\input{chap2.tex}\n\\includegraphics{fig}\\includeonly{x}\n" +
+      "\\begin{verbatim}\n\\input{verbatim}\n\\end{verbatim}\n\\input{ sp } % \\input{c2}\n\\end{document}",
+  );
+  check("imports listed in order, comments/verbatim/lookalikes skipped", JSON.stringify(names) === JSON.stringify(["preambule", "chap1", "chap2.tex", "sp"]), JSON.stringify(names));
+  check("TeX's lookup order: .tex first", JSON.stringify(inputCandidates("pre")) === JSON.stringify(["pre.tex", "pre"]) && inputCandidates("a/b.tex").length === 1, JSON.stringify(inputCandidates("pre")));
+
+  const preamble =
+    "\\newcommand{\\E}{\\mathbb{E}}\n\\newtheorem{hypothese}{Hypothèse}\n" +
+    "\\providecommand{\\prefixehyp}{H}\n\\renewcommand{\\thehypothese}{\\prefixehyp\\arabic{hypothese}}\n";
+  const master =
+    "\\documentclass{article}\n\\newcommand{\\prefixehyp}{HN}\n\\input{preambule}\n\\begin{document}\n" +
+    "\\section{Un}\n\\begin{hypothese}\\label{h:a}X.\\end{hypothese}\nVoir \\ref{h:a} et $\\E[X]$.\n" +
+    "\\input{corps}\n\\section{Trois}\\label{sec:trois}\nFin.\n\\end{document}\n";
+  const corps = "\\section{Deux}\nTexte du corps.\n\n\\input{sous}\n\\endinput\n\\section{Jamais}\n";
+  const sous = "Sous-fichier.\n";
+  const res = texToMarkdown(master, { files: { preambule: preamble, corps, sous } });
+  const md = res.markdown;
+  check("preamble macro of an imported file expanded", md.includes("\\mathbb{E}[X]") && katexErrors(md).errors.length === 0, md);
+  check("theorem declared in the imported preamble, prefix kept (\\providecommand does not override)", /\*\*Hypothèse HN1\.\*\*/.test(md) && md.includes("[HN1]"), md);
+  check("imported body rendered, nested import followed", /^## 2 Deux$/m.test(md) && md.includes("Texte du corps.") && md.includes("Sous-fichier."), md);
+  check("\\endinput stops the file", !md.includes("Jamais") && /^## 3 Trois$/m.test(md), md);
+  check("no warning when everything is read", res.warnings.length === 0, res.warnings.join(" | "));
+  const masterLines = master.split("\n");
+  check("anchors point into the main file", res.anchors.every(([, s]) => s < masterLines.length), JSON.stringify(res.anchors));
+  const at = (re) => res.anchors.find(([m]) => re.test(md.split("\n")[m] ?? ""))?.[1];
+  check("imported section anchored on its \\input line", at(/id="sec-2"/) === 7, JSON.stringify(res.anchors));
+  check("section after the import anchored on its own line", at(/id="sec-3"/) === 8, JSON.stringify(res.anchors));
+  check("anchors aligned", misalignedAnchors(md, res.anchors).length === 0 && driftedHeadingAnchors(master, md, res.anchors).length === 0, JSON.stringify(res.anchors));
+  check("anchors: md lines sorted, source lines non-decreasing", res.anchors.every((a, i, arr) => !i || (arr[i - 1][0] <= a[0] && arr[i - 1][1] <= a[1])), JSON.stringify(res.anchors));
+
+  const inline = texToMarkdown("\\documentclass{article}\n\\begin{document}\nAvant \\input{mot} après.\n\\end{document}", { files: { mot: "milieu" } }).markdown;
+  check("import in running text stays in the paragraph", /Avant\s*milieu\s+après\./.test(inline), inline);
+
+  const missing = texToMarkdown(master, { files: { preambule: preamble, corps: null } });
+  check("unreadable file: warning naming it", missing.warnings.some((w) => w.includes("\\input{corps}")), missing.warnings.join(" | "));
+  check("unreadable file: the rest still rendered", /^## 2 Trois$/m.test(missing.markdown), missing.markdown);
+  const loop = texToMarkdown("\\documentclass{article}\n\\begin{document}\n\\input{a}\n\\end{document}", { files: { a: "A\n\\input{a}\n" } });
+  check("self-inclusion: followed once, warning", loop.warnings.some((w) => w.includes("\\input{a}")) && loop.markdown.includes("A"), loop.warnings.join(" | "));
+  const fr = texToMarkdown("\\documentclass{article}\n\\begin{document}\n\\input{x}\n\\end{document}", { files: {}, locale: "fr" });
+  check("warning in the interface language", fr.warnings.some((w) => w.includes("non lu")), fr.warnings.join(" | "));
+  const without = texToMarkdown(master);
+  check("without files (no read:siblings): imports left alone, as before", !without.warnings.some((w) => w.includes("\\input")) && !without.markdown.includes("Texte du corps."), without.warnings.join(" | "));
+});
+
 // --------------------------------------------------------------------------- //
 
 const args = process.argv.slice(2);
@@ -899,8 +946,17 @@ if (args.length) {
         continue;
       }
       const src = fs.readFileSync(file, "utf8");
+      // Imports read like the worker does (main.js), from the document's folder.
+      const files = {};
+      for (const queue = inputsOf(src); queue.length; ) {
+        const name = queue.shift();
+        if (Object.hasOwn(files, name)) continue;
+        files[name] = null;
+        const found = inputCandidates(name).map((rel) => path.join(path.dirname(file), rel)).find((p) => fs.existsSync(p));
+        if (found) queue.push(...inputsOf((files[name] = fs.readFileSync(found, "utf8"))));
+      }
       const t0 = Date.now();
-      const res = texToMarkdown(src, { title: path.basename(file, path.extname(file)) });
+      const res = texToMarkdown(src, { title: path.basename(file, path.extname(file)), files });
       const ms = Date.now() - t0;
       const { errors, total } = katexErrors(res.markdown);
       const name = path.basename(file);

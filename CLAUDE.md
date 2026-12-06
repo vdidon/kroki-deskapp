@@ -1019,9 +1019,14 @@ source, options); a re-render therefore naturally retries errors.
   ⚠ AST asymmetry in `tabular`: the cell **separator** `&` is a
   `string` node, the literal `\&` is a macro. The `unified-latex` parser
   is vendored (`vendor/unified-latex.esm.js`, ~245 KB,
-  regenerable by `build_vendor.py`). `texToMarkdown` never throws. Accepted
-  limits: single file (no `\input` — no `read:siblings`), no
-  bibliography (see the plugin's README). A `tikzpicture` becomes a
+  regenerable by `build_vendor.py`). `texToMarkdown` never throws.
+  `\input`/`\include` are followed (plugin 1.7.0): `main.js` reads them
+  through `host/readFile` (`read:siblings`, `.tex` only, document folder
+  and below), `inlineInputs` splices them into the source **before** parsing
+  and maps each spliced line back to its `\input` line, so the anchors keep
+  pointing into the open file. Accepted limits: editing an imported file does
+  not re-render (the watcher follows open files only), no bibliography (see
+  the plugin's README). A `tikzpicture` becomes a
   ` ```tikz ` fence containing a **standalone document** (`tikzPreamble`: whitelisted
   packages, `babel` excluded, preamble macros and libraries, `\newlabel`
   of the `\ref`s resolved by the `t` markers) that the host compiles (TeX engine);

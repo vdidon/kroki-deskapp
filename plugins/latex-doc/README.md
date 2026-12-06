@@ -14,7 +14,7 @@ contents, source view, global search, theme, HTML export) comes for free.
 | File | Role |
 | --- | --- |
 | `manifest.json` | declaration: `.tex`/`.latex` extensions, ` ```latex ` fence, capabilities |
-| `main.js` | worker entry — wires up `document/transform` and `fence/render` |
+| `main.js` | worker entry — wires up `document/transform` and `fence/render`, reads the `\input` files through the host |
 | `tex.js` | the whole LaTeX → markdown transformation |
 | `vendor/unified-latex.esm.js` | LaTeX parser (esbuild bundle, ~245 KB) |
 | `build_vendor.py` | regenerates the vendor bundle from npm |
@@ -61,6 +61,12 @@ contents, source view, global search, theme, HTML export) comes for free.
 - **Named anchors**: every numbered object carries its numbered anchor (`#eq-3`,
   `#sec-2-1`) **and** an anchor repeating verbatim the `\label{}`(s) that point
   to it (`#eq:sigmaU`) — see "Linking to a `.tex` from another document".
+- **Imports**: `\input{preambule}` and `\include{chapitre}` are followed, nested
+  ones included, as TeX does: the file is read in place of the command
+  (`.tex` added when the name has no extension, `\endinput` honored), so the
+  macros, theorems and TikZ styles of a shared preamble apply. The source view
+  still shows the main file; everything an import brought points to its
+  `\input` line.
 - **Preamble macros**: `\newcommand` (with arguments and optional argument) and
   `\DeclareMathOperator` are **expanded** before the formula reaches KaTeX, which
   does not know them.
@@ -122,9 +128,13 @@ The rendering is **semantic**, not typographic. No markdown equivalent for:
 `geometry` and all page layout, pagination, columns, float placement,
 `\hspace`/`\vspace`, fine font styles.
 
-- **Single file.** Imports (`\input`, `\include`) are not followed: the plugin
-  does not declare the `read:siblings` capability. A document split across
-  several files will render only its master file.
+- **Imports confined to the document's folder.** The host only lets the
+  plugin read `.tex` files in the document's folder or below it
+  (`read:siblings`, `siblingExtensions`): `\input{../commun/preambule}` is not
+  read, and a warning names it. The TeX primitive form without braces
+  (`\input preambule`) is not followed either. **Editing an imported file
+  does not refresh the rendering**: Kroki Desk only watches the open file —
+  save the main file, or reopen it.
 - **No bibliography.** `\cite{key}` displays the key in brackets;
   `thebibliography` is rendered as ordinary text.
 - **TikZ drawn by the host, and only if the machine has a TeX distribution.**

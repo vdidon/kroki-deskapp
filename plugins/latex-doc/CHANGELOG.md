@@ -4,10 +4,25 @@ All notable changes to this plugin are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 versioning follows [semver](https://semver.org/spec/v2.0.0.html).
 
-## [1.6.1] - 2026-12-06
+## [1.7.0] - 2026-12-06
 
 Found by comparing the rendering of fifteen real documents with pdflatex's
 (`.aux` labels, table of contents, formulas, text).
+
+### Added
+
+- **`\input` and `\include` are followed**: a document that shares its
+  preamble (`\input{preambule}`) lost every macro, theorem and TikZ style
+  declared there — formulas in red, unnumbered statements, wrong `\ref`s.
+  The plugin now reads the imported files through Kroki Desk (new
+  `read:siblings` capability, `.tex` files of the document's folder or
+  below only) and reads them in place of the command as TeX does: nested
+  imports, `.tex` added to a bare name, `\endinput` honored, imports in
+  comments and `verbatim` ignored. A file that cannot be read, or that
+  includes itself, is named in a warning. The source view still shows the
+  main file, and what an import brought points to its `\input` line.
+  Editing an imported file does not refresh the rendering yet: Kroki Desk
+  only watches the open file.
 
 ### Fixed
 

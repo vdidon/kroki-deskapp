@@ -965,6 +965,8 @@ const LABELS = {
  * @property {string} degraded
  * @property {string} degradedBanner
  * @property {string} defaultTitle
+ * @property {(name: string) => string} inputUnreadable
+ * @property {(name: string) => string} inputCycle
  */
 /**
  * Messages addressed to the user — warnings shown in the host's banner and the
@@ -982,6 +984,9 @@ const MESSAGES = {
     degraded: "degraded rendering: the source is displayed as-is",
     degradedBanner: "Degraded LaTeX rendering",
     defaultTitle: "LaTeX document",
+    inputUnreadable: (name) =>
+      `\\input{${name}} not read: the file must sit in the document's folder or below it`,
+    inputCycle: (name) => `\\input{${name}} includes itself: not followed again`,
   },
   fr: {
     unknownCommand: (name) => `commande inconnue \\${name} ignorée`,
@@ -992,6 +997,9 @@ const MESSAGES = {
     degraded: "rendu dégradé : le source est affiché tel quel",
     degradedBanner: "Rendu LaTeX dégradé",
     defaultTitle: "Document LaTeX",
+    inputUnreadable: (name) =>
+      `\\input{${name}} non lu : le fichier doit se trouver dans le dossier du document ou en dessous`,
+    inputCycle: (name) => `\\input{${name}} s’inclut lui-même : pas suivi une seconde fois`,
   },
 };
 
@@ -2572,6 +2580,136 @@ function generate(source, { title, fragment, M }) {
 // Plugin API
 // --------------------------------------------------------------------------- //
 
+// --- \input / \include ----------------------------------------------------- //
+// The worker reads the files (host/readFile, confined to the document's
+// folder) and the transformation splices them in, as TeX does, before
+// parsing: macros, theorems and TikZ styles of a shared preamble then apply.
+
+/** @typedef {Record<string, string | null>} InputFiles name as written → content, `null` = unreadable */
+
+/** Environments whose content TeX does not read as commands. */
+const VERBATIM_ENVS = /\\(begin|end)\s*\{(verbatim\*?|Verbatim\*?|lstlisting|minted|comment)\}/;
+/** `\input{name}` / `\include{name}` (not `\inputencoding`, `\includegraphics`, `\includeonly`). */
+const INPUT_RE = /\\(input|include)(?![A-Za-z@])\s*\{([^{}]*)\}/;
+
+/**
+ * Splits a line into its code and its comment (from the first unescaped `%`).
+ * @param {string} line
+ * @returns {[string, string]}
+ */
+function splitComment(line) {
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === "\\") i++;
+    else if (line[i] === "%") return [line.slice(0, i), line.slice(i)];
+  }
+  return [line, ""];
+}
+
+/**
+ * Walks a source line by line, in order, outside comments and verbatim
+ * environments: `onInput` for a line holding an `\input`/`\include` (its
+ * first one), `onLine` for any other line — and for an import line when
+ * `onInput` returns false (not followed: the line stays).
+ * @param {string} text
+ * @param {(before: string, name: string, after: string, line: number) => boolean} onInput
+ * @param {(line: string, i: number) => void} [onLine]
+ */
+function scanInputs(text, onInput, onLine) {
+  let verbatim = false;
+  text.split("\n").forEach((line, i) => {
+    const [code, comment] = splitComment(line);
+    const v = VERBATIM_ENVS.exec(code);
+    if (v) verbatim = v[1] === "begin";
+    const m = verbatim || v ? null : INPUT_RE.exec(code);
+    const followed = m ? onInput(code.slice(0, m.index), m[2].trim(), code.slice(m.index + m[0].length) + comment, i) : false;
+    if (!followed) onLine?.(line, i);
+  });
+}
+
+/**
+ * Names of the files a source imports (`\input{preambule}` → "preambule"),
+ * in order, comments and verbatim environments skipped. The worker reads
+ * them, then the imports of what it read.
+ * @param {string} source
+ * @returns {string[]}
+ */
+export function inputsOf(source) {
+  /** @type {string[]} */
+  const names = [];
+  const text = String(source ?? "").replace(/\r\n?/g, "\n");
+  scanInputs(text, (_before, name, after) => {
+    if (name) names.push(name);
+    names.push(...inputsOf(after));
+    return false;
+  });
+  return [...new Set(names)];
+}
+
+/**
+ * Paths TeX tries for `\input{name}`, relative to the document's folder: the
+ * name with `.tex` first, then as written.
+ * @param {string} name
+ * @returns {string[]}
+ */
+export function inputCandidates(name) {
+  return /\.tex$/i.test(name) ? [name] : [name + ".tex", name];
+}
+
+/**
+ * Splices the imported files into the source. `origin[i]` = line of the
+ * **original** source that produced line `i` of the result: a spliced line
+ * maps to the `\input` line that brought it, however deep.
+ * @param {string} src
+ * @param {InputFiles} files
+ * @param {Messages} M
+ * @returns {{ text: string, origin: number[], warnings: string[] }}
+ */
+function inlineInputs(src, files, M) {
+  /** @type {string[]} */
+  const lines = [];
+  /** @type {number[]} */
+  const origin = [];
+  /** @type {Set<string>} */
+  const warnings = new Set();
+  /**
+   * @param {string} text
+   * @param {number | null} at line of the original source for every line of `text` (null: `text` is it)
+   * @param {string[]} stack names being spliced (cycle guard)
+   */
+  const splice = (text, at, stack) => {
+    /** @type {(line: string, i: number) => void} */
+    const emit = (line, i) => {
+      lines.push(line);
+      origin.push(at ?? i);
+    };
+    scanInputs(text, (before, name, after, i) => {
+      const content = Object.hasOwn(files, name) ? files[name] : null;
+      if (typeof content !== "string") {
+        warnings.add(M.inputUnreadable(name));
+        return false;
+      }
+      if (stack.includes(name) || stack.length > 16) {
+        warnings.add(M.inputCycle(name));
+        return false;
+      }
+      const line = at ?? i;
+      // TeX reads the file in place of the command. The text around it keeps
+      // its own lines (a line break reads as a space, and the `%` cancels it
+      // before the file, as TeX inserts none) — but no empty line is added:
+      // it would end a paragraph.
+      if (before.trim()) emit(before + "%", i);
+      // \endinput: the rest of the file is not read.
+      const body = content.replace(/\r\n?/g, "\n");
+      const end = body.search(/\\endinput(?![A-Za-z@])/);
+      splice(end >= 0 ? body.slice(0, end) : body, line, [...stack, name]);
+      if (after.trim()) splice(after, line, stack);
+      return true;
+    }, emit);
+  };
+  splice(src, null, []);
+  return { text: lines.join("\n"), origin, warnings: [...warnings] };
+}
+
 /**
  * Fence long enough to contain the source without delimiter collision.
  * @param {string} source
@@ -2601,16 +2739,32 @@ function fenceFor(source) {
  *
  * Returns `{ markdown, anchors, warnings }` — see remapLine (`ui/js/anchors.js`).
  *
+ * `files` holds what the worker read for the `\input`/`\include` of the
+ * source (see `inputsOf`), by name as written; a name absent or `null`
+ * could not be read. Without `files`, imports are left alone.
+ *
  * @param {unknown} source
- * @param {{ title?: string, fragment?: boolean, locale?: string }} [options]
+ * @param {{ title?: string, fragment?: boolean, locale?: string, files?: InputFiles }} [options]
  * @returns {TransformResult}
  */
-export function texToMarkdown(source, { title, fragment = false, locale } = {}) {
+export function texToMarkdown(source, { title, fragment = false, locale, files } = {}) {
   const M = uiMessages(locale);
   title ??= M.defaultTitle;
   const src = String(source ?? "").replace(/\r\n?/g, "\n");
   try {
-    return generate(src, { title, fragment, M });
+    if (!files || !inputsOf(src).length) return generate(src, { title, fragment, M });
+    const inlined = inlineInputs(src, files, M);
+    const res = generate(inlined.text, { title, fragment, M });
+    // Anchors were taken on the inlined text: back to the lines of the file
+    // the user sees in the source view — an included line maps to its
+    // `\input` line. Consecutive anchors on one line are merged, as `anchorAt` does.
+    /** @type {Array<[number, number]>} */
+    const anchors = [];
+    for (const [md, line] of res.anchors) {
+      const s = inlined.origin[line] ?? line;
+      if (!anchors.length || anchors[anchors.length - 1][1] !== s) anchors.push([md, s]);
+    }
+    return { ...res, anchors, warnings: [...inlined.warnings, ...res.warnings] };
   } catch (/** @type {any} */ err) {
     // `any`: a thrown value has no known shape — the banner expression handles every one.
     const fence = fenceFor(src);

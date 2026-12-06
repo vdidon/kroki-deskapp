@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "id": "latex-doc",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "apiVersion": "1",
   "name": "LaTeX documents (.tex)",
   "description": "Rendering of standalone LaTeX documents: sections, numbered amsthm theorems, equations with \\tag, clickable cross-references, tables, expanded \\newcommand macros, TikZ figures handed to the host's TeX engine — math is passed as $…$ to the host's KaTeX; latex-source highlighting of the source code view",
@@ -11,8 +11,8 @@
   "extensions": [".tex", ".latex"],
   "fences": ["latex"],
   "highlights": ["tex-source", "latex-source"],
-  "capabilities": ["document:markdown", "fence:markdown", "highlight:code"],
-  "siblingExtensions": [],
+  "capabilities": ["document:markdown", "fence:markdown", "highlight:code", "read:siblings"],
+  "siblingExtensions": [".tex"],
   "fileIcons": { ".tex": "icons/tex.png", ".latex": "icons/tex.png" },
   "packInclude": [
     "main.js",

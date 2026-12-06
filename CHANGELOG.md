@@ -45,10 +45,16 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
   target — web address, linked document and its `#reference`, or place in
   the document — after the link's own title if it has one. Links drawn in
   diagrams (graphviz nodes linked to another document) show it too.
+- **LaTeX documents split across files**: the embedded `latex-doc`
+  plugin 1.7.0 follows `\input` and `\include`, so a document sharing its
+  preamble (`\input{preambule}`) gets its macros, theorems and TikZ styles —
+  it used to render with formulas in red and unnumbered statements. Only
+  `.tex` files of the document's folder or below are read; the source view
+  stays on the main file.
 
 ### Fixed
 - **LaTeX documents numbered like the PDF**: the embedded `latex-doc` plugin
-  1.6.1 gives each row of a numbered `align` or `gather` its own number
+  1.7.0 gives each row of a numbered `align` or `gather` its own number
   (the whole block used to share one, shifting every later equation), numbers
   a theorem sharing a counter numbered within sections as LaTeX does (`3.2`,
   not `2`), keeps a hypothesis prefix defined by a macro (`HN1`, not `1`),
