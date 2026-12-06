@@ -45,6 +45,11 @@ Found by comparing the rendering of fifteen real documents with pdflatex's
   superscripts (1<sup>er</sup>, n<sup>o</sup>) instead of disappearing, and a
   `\part` heading reads "Première partie", "Deuxième partie"… (`\ref` still
   gives the roman number, as in LaTeX).
+- **Preview ↔ source sync drifted below a TikZ figure** whose preamble
+  declares a `\tikzset{…}` spanning several lines: the figure counted as
+  one line, so every anchor below it pointed several lines too high — the
+  source view scrolled to the wrong place, and an anchor could land on an
+  empty line.
 
 ## [1.6.0] - 2026-11-04
 

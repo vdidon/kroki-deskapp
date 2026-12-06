@@ -55,7 +55,9 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
   renders `multline` instead of an error, reads `\mathcal A_\varepsilon`
   inside a subscript, no longer prints `\vskip` lengths or `\noalign`
   spacing as text, and writes French ordinals (`1\ier{}` → 1er) and part
-  headings (« Première partie ») like babel.
+  headings (« Première partie ») like babel. Scrolling the source view and
+  the rendering together no longer drifts below a TikZ figure whose preamble
+  declares a multi-line `\tikzset`.
 - **A session opened from outside stays in front**: a `.kdws` opened while
   Kroki Desk was already running — from a jump list pin on the taskbar icon,
   a double-click in Explorer or the command line — opened in its new window,

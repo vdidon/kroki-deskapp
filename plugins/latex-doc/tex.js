@@ -1112,8 +1112,13 @@ function generate(source, { title, fragment, M }) {
   const levelShift = body.some((n) => n.type === "macro" && n.content === "part") ? 1 : 0;
   let lastAnchoredSrc = -1;
 
-  /** @param {string} line */
-  const push = (line) => out.push(line);
+  /**
+   * One entry of `out` = one markdown line: the anchors count entries. A
+   * multi-line string (a `\tikzset{…}` spanning lines in a TikZ preamble)
+   * is therefore split, otherwise every anchor below it would point too high.
+   * @param {string} line
+   */
+  const push = (line) => out.push(...line.split("\n"));
   const blank = () => {
     if (out.length && out[out.length - 1] !== "") out.push("");
   };

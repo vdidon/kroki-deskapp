@@ -100,6 +100,21 @@ function misalignedAnchors(md, anchors) {
   return anchors.filter(([mdLine]) => mdLine >= lines.length || lines[mdLine].trim() === "");
 }
 
+/**
+ * Drift invariant, stricter than `misalignedAnchors`: an anchor taken on a
+ * `\section`-like source line must land on that heading's anchor or title.
+ * A shifted anchor usually still points at content — just not the right one.
+ */
+function driftedHeadingAnchors(src, md, anchors) {
+  const srcLines = src.split("\n");
+  const lines = md.split("\n");
+  return anchors.filter(
+    ([mdLine, srcLine]) =>
+      /^\s*\\(sub)*section\*?\s*[{[]/.test(srcLines[srcLine] ?? "") &&
+      !/^(<div id="sec-|#{2,6} )/.test(lines[mdLine] ?? ""),
+  );
+}
+
 /** Compiles all the formulas; returns the list of failures. */
 function katexErrors(md) {
   const { formulas, unclosed, split } = formulasOf(md);
@@ -702,6 +717,16 @@ group("TikZ: compilable standalone document", () => {
   check("figure blank line preserved", figure.includes("};\n\n\\draw"), figure);
   check("anchors aligned", misalignedAnchors(markdown, anchors).length === 0, JSON.stringify(misalignedAnchors(markdown, anchors)));
 
+  // A \tikzset spanning lines reached the figure as one entry holding
+  // newlines: every anchor below the figure pointed several lines too high.
+  const multi = doc(
+    "\\begin{tikzpicture}\n\\node[box] {A};\n\\end{tikzpicture}\n\n\\section{Après}\nTexte.",
+    "\\usepackage{tikz}\n\\tikzset{\n  box/.style={draw,\n    rounded corners},\n  fl/.style={thick}\n}",
+  );
+  const m = texToMarkdown(multi);
+  const drift = driftedHeadingAnchors(multi, m.markdown, m.anchors);
+  check("multi-line \\tikzset: anchors after the figure on their heading", drift.length === 0 && misalignedAnchors(m.markdown, m.anchors).length === 0, JSON.stringify(drift) + "\n" + m.markdown);
+
   const frag = texToMarkdown("\\begin{tikzpicture}\n\\draw (0,0) -- (1,1);\n\\end{tikzpicture}", { fragment: true }).markdown;
   check("fragment: standalone class without preamble", frag.includes("```tikz\n\\documentclass[tikz,border=4pt]{standalone}\n\\begin{document}\n"), frag);
   check("fragment without nodes: only the source is folded", frag.includes("<details><summary>TikZ source</summary>"), frag);
@@ -888,6 +913,8 @@ if (args.length) {
       check(`${name}: anchors sorted and positive`, res.anchors.every((a, i, arr) => (i === 0 || arr[i - 1][0] <= a[0]) && a[0] >= 0 && a[1] >= 0));
       const bad = misalignedAnchors(res.markdown, res.anchors);
       check(`${name}: anchors aligned on content`, bad.length === 0, `${bad.length} anchor(s) on an empty line:${JSON.stringify(bad.slice(0, 5))}`);
+      const drift = driftedHeadingAnchors(src.replace(/\r\n?/g, "\n"), res.markdown, res.anchors);
+      check(`${name}: section anchors on their heading`, drift.length === 0, `${drift.length} drifted:${JSON.stringify(drift.slice(0, 5))}`);
     }
   });
 }
