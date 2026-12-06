@@ -34,7 +34,7 @@ function clearHighlight() {
 function activeViewEl() {
   // `active` null: `get` returns undefined, discarded right after.
   const v = state.views.get(/** @type {number} */ (state.active));
-  if (!v || v.el.style.display === "none") return null;
+  if (!v || v.el.classList.contains("inactive")) return null;
   return v.el;
 }
 

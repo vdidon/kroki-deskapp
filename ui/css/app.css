@@ -432,6 +432,25 @@ body.tab-dragging * {
   outline: none;
 }
 
+/* View of an inactive tab. `content-visibility: hidden` rather than
+   `display: none`: the view keeps its layout, so showing it again is a
+   repaint instead of a full layout of its DOM (6.5 MB report, 168 000 nodes:
+   2.2 s → 0.2 s per tab switch). No `visibility: hidden` on top: inherited,
+   toggling it restyles every node of the view (~0.8 s). `z-index: -1`: the
+   box stays in place and would otherwise take the clicks when it comes after
+   the active view. Heights stay exact — the view is laid out for real when
+   shown, nothing is estimated (unlike the `content-visibility: auto` removed
+   in 3.18.1). */
+.doc-view.inactive {
+  content-visibility: hidden;
+  z-index: -1;
+}
+@supports not (content-visibility: hidden) {
+  .doc-view.inactive {
+    display: none;
+  }
+}
+
 /* Reading column: `min(920px, --page-w)` centered in the page at scale
    1 — the exact equivalent of `max-width: 920px; margin: 0 auto` as long as
    --page-zoom is 1, but it stays centered in the *page* (not in the shrunken

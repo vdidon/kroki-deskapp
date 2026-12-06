@@ -79,6 +79,12 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
   vanish entirely, behind them. Semi-transparent labels are now drawn as
   smoothly as opaque ones, with the same colors, and the walls no longer hide
   anything in front of them.
+- **Switching tabs no longer freezes the window on large documents**: going
+  back to a tab redid the whole layout of its document — about 2 seconds for
+  a large report with 3D figures, 1 second for a long LaTeX document full of
+  formulas, in both directions. A tab now keeps its layout while hidden and
+  shows again in about a tenth of a second, at the same scroll position; its
+  Plotly figures are no longer redrawn when their size has not changed.
 - **Plotly figures follow the window's size**: once displayed, a figure
   kept its width when the window was resized — noticeable in a window
   narrower than the reading column, or in full width. It now fits the new

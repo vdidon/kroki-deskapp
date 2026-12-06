@@ -108,7 +108,7 @@ function syncViews() {
       const el = document.createElement("div");
       el.className = "doc-view";
       el.tabIndex = -1; // focusable: PgUp/PgDn/arrows scroll without a prior click
-      el.style.display = "none";
+      el.classList.add("inactive"); // hidden, layout kept (cf. app.css)
       viewsEl.appendChild(el);
       state.views.set(t.id, { el, rendered: false, seq: 0 });
       refreshGitMarks(t.id); // the tab's dot, even if it is never displayed
@@ -121,7 +121,7 @@ async function showActive() {
   const id = /** @type {number} */ (state.active);
   closeToc(); // the TOC references the previous tab: close it on change
   for (const [vid, v] of state.views) {
-    v.el.style.display = vid === id ? "" : "none";
+    v.el.classList.toggle("inactive", vid !== id);
   }
   const v = state.views.get(id);
   if (!v) return;
@@ -725,25 +725,40 @@ function rerenderAll() {
 /** @param {HTMLElement | undefined} viewEl */
 function resizePlotlyFigures(viewEl) {
   const P = window.Plotly;
-  if (!P || !viewEl) return;
+  // An inactive view is not laid out (content-visibility, cf. app.css): measuring
+  // its figures would force that layout. Caught up on reactivation (showActive).
+  if (!P || !viewEl || viewEl.classList.contains("inactive")) return;
   // Plotly puts the `js-plotly-plot` class on the target element itself (= the
   // .kroki-diagram), not on a child: so we filter on it directly.
   for (const el of /** @type {NodeListOf<HTMLElement>} */ (
     viewEl.querySelectorAll('.kroki-diagram[data-kroki-type="plotly"].js-plotly-plot')
   )) {
-    // offsetParent null = hidden view (inactive tab): width measurement
-    // invalid, caught up on reactivation (showActive).
+    // offsetParent null = figure not displayed (closed <details>…): width
+    // measurement invalid.
     if (el.offsetParent === null) continue;
     // Figure of a Plotly HTML export: its own size rule (window height…).
     const page = plotlyPageSize(el, viewEl);
     if (page) {
-      if (page.width > 0) P.relayout(el, page);
+      if (page.width > 0 && !samePlotSize(el, page.width, page.height)) P.relayout(el, page);
       continue;
     }
     const w = el.clientWidth;
     const ratio = parseFloat(/** @type {string} */ (el.dataset.plotlyRatio)); // absent → NaN → ignored
-    if (w > 0 && ratio > 0) P.relayout(el, { width: w, height: Math.round(w * ratio) });
+    const h = Math.round(w * ratio);
+    if (w > 0 && ratio > 0 && !samePlotSize(el, w, h)) P.relayout(el, { width: w, height: h });
   }
+}
+
+// A relayout to the current size is not a no-op: Plotly replots the whole
+// figure (a 3D scene is redrawn), on every tab switch and zoom step.
+/**
+ * @param {HTMLElement} el
+ * @param {number} width
+ * @param {number} height
+ */
+function samePlotSize(el, width, height) {
+  const full = /** @type {import("../../types/vendor").PlotlyHTMLElement} */ (el)._fullLayout;
+  return full?.width === width && full.height === height;
 }
 
 // Window resize: once fitted above, a figure has both a width and a height,

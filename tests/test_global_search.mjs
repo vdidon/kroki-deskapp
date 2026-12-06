@@ -132,7 +132,7 @@ try {
   await sleep(900);
   const afterJump = await evaluate(`(() => {
     const active = document.querySelector('.tab.active .tab-title').textContent;
-    const view = [...document.querySelectorAll('.doc-view')].find(v => v.style.display !== 'none');
+    const view = [...document.querySelectorAll('.doc-view')].find(v => !v.classList.contains('inactive'));
     const hl = CSS.highlights.get('search-occurrences');
     return { active, scrolled: view.scrollTop > 0, highlights: hl ? hl.size : 0,
              panelOpen: !document.getElementById('search-panel').hidden };
