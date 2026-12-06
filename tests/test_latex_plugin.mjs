@@ -935,6 +935,36 @@ group("\\input and \\include", () => {
   check("without files (no read:siblings): imports left alone, as before", !without.warnings.some((w) => w.includes("\\input")) && !without.markdown.includes("Texte du corps."), without.warnings.join(" | "));
 });
 
+// The worker entry, driven through a fake `kd`: it must read the imports
+// through the host and report what it read as `dependencies` — what the
+// host watches to re-render the document when the preamble changes.
+{
+  /** @type {Record<string, (params: any) => any>} */
+  const handlers = {};
+  const disk = { "preambule.tex": "\\newcommand{\\E}{\\mathbb{E}}\n\\input{sous/macros}\n", "sous/macros.tex": "\\newcommand{\\V}{\\mathbb{V}}\n" };
+  /** @type {string[]} */
+  const asked = [];
+  globalThis.kd = {
+    onRequest: (method, fn) => (handlers[method] = fn),
+    request: async (method, { rel, dir }) => {
+      asked.push(`${dir}|${rel}`);
+      if (method !== "host/readFile" || !Object.hasOwn(disk, rel)) throw Object.assign(new Error("not found"), { code: "not-found" });
+      return { text: disk[rel] };
+    },
+  };
+  await import("file:///" + path.join(repo, "plugins/latex-doc/main.js").replace(/\\/g, "/"));
+  const text = "\\documentclass{article}\n\\input{preambule}\n\\input{absent}\n\\begin{document}\n$\\E[X] + \\V[X]$\n\\end{document}\n";
+  const res = await handlers["document/transform"]({ text, title: "t", locale: "en", dir: "D:/docs" });
+  const noDir = await handlers["document/transform"]({ text, title: "t", locale: "en" });
+  group("Worker: \\input read through the host, reported as dependencies", () => {
+    check("files read relative to the document's folder, nested ones too", asked.includes("D:/docs|preambule.tex") && asked.includes("D:/docs|sous/macros.tex"), asked.join(" "));
+    check("macros of both imported files expanded", res.markdown.includes("\\mathbb{E}[X] + \\mathbb{V}[X]"), res.markdown);
+    check("dependencies = the files actually read, as relative paths", JSON.stringify(res.dependencies) === JSON.stringify(["preambule.tex", "sous/macros.tex"]), JSON.stringify(res.dependencies));
+    check("an unreadable import is warned about, not a dependency", res.warnings.some((w) => w.includes("\\input{absent}")) && !res.dependencies.some((d) => d.includes("absent")), res.warnings.join(" | "));
+    check("no folder (unsaved document): nothing read, no dependency", Array.isArray(noDir.dependencies) && noDir.dependencies.length === 0, JSON.stringify(noDir.dependencies));
+  });
+}
+
 // --------------------------------------------------------------------------- //
 
 const args = process.argv.slice(2);

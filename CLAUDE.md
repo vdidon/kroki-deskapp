@@ -737,7 +737,15 @@ source, options); a re-render therefore naturally retries errors.
 - `watcher.rs` — auto-reload on disk change (`notify`). Also watches, non-
   recursively, the `.git` folder of each open file inside a repository
   (shared folder refcount): a rewrite of its `index`/`HEAD` (commit, reset,
-  checkout, stage) emits `git-changed`, debounced 250 ms.
+  checkout, stage) emits `git-changed`, debounced 250 ms. Also watches the
+  **dependencies** of a plugin document (3.32.0): the files its
+  `document/transform` reports as read (`dependencies`, protocol §6.2 — the
+  `\input` of a `.tex`), sent by `syncDependencies` (`main.js`, only when
+  the list changes) to `set_doc_dependencies`, which confines them like
+  `read_confined` (`resolve_confined`, at most 64). A change emits
+  `doc-changed` for every document that read the file. Own refcount
+  (`dep_refs`, apart from `file_refs`: a dependency also open in a tab keeps
+  its `.git` watch), released with the tab (`manager::release_doc`).
 - `git.rs` — uncommitted-change marks (3.31.0): `git_changes` returns the
   lines of the file on disk added / modified relative to `HEAD` (0-based
   `[start, end)`; pure deletions mark no line, only `removed`; file of `HEAD`
@@ -1024,8 +1032,9 @@ source, options); a re-render therefore naturally retries errors.
   through `host/readFile` (`read:siblings`, `.tex` only, document folder
   and below), `inlineInputs` splices them into the source **before** parsing
   and maps each spliced line back to its `\input` line, so the anchors keep
-  pointing into the open file. Accepted limits: editing an imported file does
-  not re-render (the watcher follows open files only), no bibliography (see
+  pointing into the open file. The files read are returned as `dependencies`:
+  editing the preamble re-renders the document (`watcher.rs`). Accepted
+  limits: imports of a ` ```latex ` fence are not watched, no bibliography (see
   the plugin's README). A `tikzpicture` becomes a
   ` ```tikz ` fence containing a **standalone document** (`tikzPreamble`: whitelisted
   packages, `babel` excluded, preamble macros and libraries, `\newlabel`

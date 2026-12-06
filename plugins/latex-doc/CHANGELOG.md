@@ -21,8 +21,9 @@ Found by comparing the rendering of fifteen real documents with pdflatex's
   comments and `verbatim` ignored. A file that cannot be read, or that
   includes itself, is named in a warning. The source view still shows the
   main file, and what an import brought points to its `\input` line.
-  Editing an imported file does not refresh the rendering yet: Kroki Desk
-  only watches the open file.
+  The files read are reported as `dependencies`: with Kroki Desk 3.32.0
+  or later, editing the preamble refreshes the document, as editing the
+  document itself does.
 
 ### Fixed
 

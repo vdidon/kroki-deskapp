@@ -233,17 +233,28 @@ Transforms a whole document into markdown, then rendered by the host like a
                                         // semantics of remapLine (ui/js/anchors.js):
                                         // the source line of the anchor whose markdown
                                         // line is the greatest one ≤ the requested line
-    "warnings": ["import 'x.spec' not found"]   // optional, shown in a banner
+    "warnings": ["import 'x.spec' not found"],  // optional, shown in a banner
+    "dependencies": ["common.spec"]     // optional, files read besides the document
 } }
 ```
+
+`dependencies` lists, relative to `dir`, the files the transformation read
+besides the document itself — typically through `host/readFile` (imports,
+shared preamble). The host watches them while the document is open: a change
+re-emits `document/transform`, exactly like a change of the document. The
+host only watches existing files of `dir` or below (same confinement as
+`host/readFile`, at most 64); any other entry is ignored. Each result
+replaces the previous list; absent = none. Only `document/transform` carries
+it: a fence's imports are not watched.
 
 Robustness contract: invalid **content** never produces `error` — the plugin
 returns degraded markdown (banner + source in a fence). `error` is reserved
 for internal failures; the host then displays its own banner and the raw
 source in a fence (§ 7.3).
 
-Reloading by the watcher simply re-emits `document/transform` — one call per
-render, with no session state on the protocol side.
+Reloading by the watcher — of the document or of one of its `dependencies`
+— simply re-emits `document/transform`: one call per render, with no session
+state on the protocol side.
 
 ### 6.3 `fence/render` — capabilities `fence:svg` / `fence:html` / `fence:markdown`
 

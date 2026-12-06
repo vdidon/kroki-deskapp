@@ -150,6 +150,7 @@ fn main() {
             commands::open_link,
             commands::take_pending_anchors,
             commands::read_data_file,
+            commands::set_doc_dependencies,
             commands::export_html,
             commands::save_session,
             plugins::list_plugins,

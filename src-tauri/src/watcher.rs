@@ -26,6 +26,14 @@ pub struct WatcherState {
     git_dirs: Mutex<HashMap<String, PathBuf>>,
     /// generation of the `git-changed` debounce (one for all repositories).
     git_pending: Mutex<u64>,
+    /// Files a plugin read to render a document besides the document itself
+    /// (doc id → canonical paths; `commands::set_doc_dependencies`): the
+    /// `\input` of a LaTeX document, the imports of a DSL.
+    deps: Mutex<HashMap<u64, Vec<PathBuf>>>,
+    /// refcount per dependency file (key). Kept apart from `file_refs`: a
+    /// file both open in a tab and read by another document's plugin must keep
+    /// the watches of an open file (its `.git` folder) whatever the order.
+    dep_refs: Mutex<HashMap<String, usize>>,
 }
 
 pub fn init(app: &AppHandle) {
@@ -53,7 +61,9 @@ fn on_fs_event(app: &AppHandle, path: &Path) {
         return;
     }
     let key = path_key(path);
-    if !ws.file_refs.lock().unwrap().contains_key(&key) {
+    if !ws.file_refs.lock().unwrap().contains_key(&key)
+        && !ws.dep_refs.lock().unwrap().contains_key(&key)
+    {
         return;
     }
     // 250 ms debounce on the end of the burst: only the last generation emits,
@@ -72,6 +82,8 @@ fn on_fs_event(app: &AppHandle, path: &Path) {
         if !still_last {
             return;
         }
+        // The documents showing the file, and those whose plugin read it.
+        let readers = dependents(&ws, &key);
         let targets: Vec<(String, u64)> = {
             let st = app.state::<AppState>();
             let st = st.0.lock().unwrap();
@@ -79,7 +91,10 @@ fn on_fs_event(app: &AppHandle, path: &Path) {
                 .iter()
                 .flat_map(|(win, ids)| {
                     ids.iter()
-                        .filter(|id| st.docs.get(id).is_some_and(|d| path_key(&d.path) == key))
+                        .filter(|id| {
+                            readers.contains(id)
+                                || st.docs.get(id).is_some_and(|d| path_key(&d.path) == key)
+                        })
                         .map(|id| (win.clone(), *id))
                 })
                 .collect()
@@ -217,5 +232,173 @@ pub fn unwatch_file(app: &AppHandle, path: &Path) {
     let git_dir = ws.git_dirs.lock().unwrap().remove(&path_key(path));
     if let Some(git_dir) = git_dir {
         unref_dir(&ws, &git_dir);
+    }
+}
+
+/// Replaces the dependencies of document `id` (canonical paths, already
+/// confined by the caller).
+pub fn set_dependencies(app: &AppHandle, id: u64, paths: Vec<PathBuf>) {
+    let ws = app.state::<WatcherState>();
+    replace_deps(&ws, id, paths);
+    // Tab closed while the list was being resolved: `clear_dependencies` ran
+    // before the insert, nothing would release these watches.
+    let open = app
+        .state::<AppState>()
+        .0
+        .lock()
+        .unwrap()
+        .docs
+        .contains_key(&id);
+    if !open {
+        remove_deps(&ws, id);
+    }
+}
+
+/// The document's tab is gone: releases the watches of its dependencies.
+pub fn clear_dependencies(app: &AppHandle, id: u64) {
+    remove_deps(&app.state::<WatcherState>(), id);
+}
+
+/// New dependencies are watched before the old ones are released, so a file
+/// kept from one render to the next never loses its watch.
+fn replace_deps(ws: &WatcherState, id: u64, paths: Vec<PathBuf>) {
+    let mut unique: Vec<PathBuf> = Vec::new();
+    for p in paths {
+        if !unique.iter().any(|u| path_key(u) == path_key(&p)) {
+            unique.push(p);
+        }
+    }
+    for p in &unique {
+        ref_dep(ws, p);
+    }
+    let old = ws
+        .deps
+        .lock()
+        .unwrap()
+        .insert(id, unique)
+        .unwrap_or_default();
+    for p in &old {
+        unref_dep(ws, p);
+    }
+}
+
+fn remove_deps(ws: &WatcherState, id: u64) {
+    let old = ws.deps.lock().unwrap().remove(&id).unwrap_or_default();
+    for p in &old {
+        unref_dep(ws, p);
+    }
+}
+
+/// Documents whose plugin read the file of key `key`.
+fn dependents(ws: &WatcherState, key: &str) -> Vec<u64> {
+    ws.deps
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|(_, paths)| paths.iter().any(|p| path_key(p) == key))
+        .map(|(id, _)| *id)
+        .collect()
+}
+
+fn ref_dep(ws: &WatcherState, path: &Path) {
+    let first = {
+        let mut refs = ws.dep_refs.lock().unwrap();
+        let c = refs.entry(path_key(path)).or_insert(0);
+        *c += 1;
+        *c == 1
+    };
+    if let (true, Some(dir)) = (first, path.parent()) {
+        ref_dir(ws, dir);
+    }
+}
+
+fn unref_dep(ws: &WatcherState, path: &Path) {
+    let last = {
+        let mut refs = ws.dep_refs.lock().unwrap();
+        let key = path_key(path);
+        match refs.get_mut(&key) {
+            Some(c) if *c > 1 => {
+                *c -= 1;
+                false
+            }
+            Some(_) => {
+                refs.remove(&key);
+                true
+            }
+            None => false,
+        }
+    };
+    if let (true, Some(dir)) = (last, path.parent()) {
+        unref_dir(ws, dir);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn refs(ws: &WatcherState, p: &Path) -> usize {
+        ws.dep_refs
+            .lock()
+            .unwrap()
+            .get(&path_key(p))
+            .copied()
+            .unwrap_or(0)
+    }
+
+    #[test]
+    fn dependencies_refcounted_across_documents_and_renders() {
+        let ws = WatcherState::default();
+        let dir = std::env::temp_dir();
+        let (pre, macros) = (dir.join("preambule.tex"), dir.join("macros.tex"));
+
+        replace_deps(&ws, 1, vec![pre.clone(), macros.clone(), pre.clone()]);
+        replace_deps(&ws, 2, vec![pre.clone()]);
+        assert_eq!(
+            refs(&ws, &pre),
+            2,
+            "duplicate entry of one list counted once"
+        );
+        assert_eq!(refs(&ws, &macros), 1);
+        assert_eq!(
+            ws.dir_refs.lock().unwrap().get(&dir),
+            Some(&2),
+            "one folder ref per file"
+        );
+        let mut readers = dependents(&ws, &path_key(&pre));
+        readers.sort();
+        assert_eq!(readers, vec![1, 2]);
+
+        // Re-render of document 1 without \input{macros}: only that watch goes.
+        replace_deps(&ws, 1, vec![pre.clone()]);
+        assert_eq!(refs(&ws, &macros), 0);
+        assert_eq!(
+            refs(&ws, &pre),
+            2,
+            "a file kept across renders keeps its watch"
+        );
+        assert!(dependents(&ws, &path_key(&macros)).is_empty());
+
+        remove_deps(&ws, 1);
+        remove_deps(&ws, 2);
+        remove_deps(&ws, 2); // tab released twice: no underflow
+        assert!(ws.dep_refs.lock().unwrap().is_empty());
+        assert!(
+            ws.dir_refs.lock().unwrap().is_empty(),
+            "folder unwatched with the last dependency"
+        );
+        assert!(ws.deps.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn dependency_watch_independent_of_open_file_watch() {
+        // A file open in a tab and read by another document's plugin: dropping
+        // the dependency must not touch the open file's own refcount.
+        let ws = WatcherState::default();
+        let pre = std::env::temp_dir().join("preambule.tex");
+        ws.file_refs.lock().unwrap().insert(path_key(&pre), 1);
+        replace_deps(&ws, 7, vec![pre.clone()]);
+        remove_deps(&ws, 7);
+        assert_eq!(ws.file_refs.lock().unwrap().get(&path_key(&pre)), Some(&1));
     }
 }

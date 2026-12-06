@@ -219,6 +219,8 @@ export interface Commands {
   /** `null` = no marks (setting off, outside a repository, ignored file…). */
   git_changes: { args: { docId: number }; ret: GitChanges | null };
   read_data_file: { args: { baseDir: string; rel: string }; ret: string };
+  /** Files a plugin read to render the document (§6.2 `dependencies`), watched while its tab is open. */
+  set_doc_dependencies: { args: { id: number; deps: string[] }; ret: void };
   export_html: { args: { suggestedName: string; html: string }; ret: boolean };
   save_session: { args: NoArgs; ret: boolean };
   // plugins.rs

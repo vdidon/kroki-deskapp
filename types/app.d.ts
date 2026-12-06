@@ -26,6 +26,8 @@ export interface View {
   sourceText?: string | null;
   /** Anchors of the derived markdown; non-null = document transformed by a plugin. */
   lineMap?: Anchor[] | null;
+  /** Dependencies last sent to the backend (`set_doc_dependencies`), joined by "\n". */
+  depsKey?: string;
   /** Absent on a fresh view: behaves like `"preview"`. */
   mode?: ViewMode;
   /** DOM cached per mode (cf. `renderMode`). */

@@ -329,6 +329,22 @@ function isPreview(v) {
 }
 
 /**
+ * Files the document's plugin read to render it (§6.2 `dependencies`): the
+ * backend watches them while the tab is open, and a change comes back as
+ * `doc-changed` like a change of the document itself. Sent only when the list
+ * changes — not an IPC per render.
+ * @param {View} v
+ * @param {number} id
+ * @param {string[]} deps
+ */
+function syncDependencies(v, id, deps) {
+  const key = deps.join("\n");
+  if ((v.depsKey ?? "") === key) return;
+  v.depsKey = key;
+  invoke("set_doc_dependencies", { id, deps }).catch(() => {});
+}
+
+/**
  * @param {View} v
  * @param {number} id
  */
@@ -402,12 +418,14 @@ async function renderActiveInner(v, id, seq) {
         dir: doc.dir,
         title: doc.title,
       });
+      syncDependencies(v, id, gen.dependencies);
       // Non-blocking plugin warnings: banner at the end of the document
       // (at the top, they would shift all the anchors).
       if (gen.warnings.length) {
         gen.markdown += `\n\n> ⚠️ ${gen.warnings.map((w) => String(w)).join(" · ")}\n`;
       }
     } catch (err) {
+      // Dependencies kept: fixing the imported file must still re-render.
       gen = {
         markdown: degradedDocMarkdown(doc.title, err, doc.markdown),
         anchors: /** @type {Anchor[]} */ ([[0, 0]]),
@@ -416,6 +434,8 @@ async function renderActiveInner(v, id, seq) {
     if (v.seq !== seq) return;
     doc = { ...doc, markdown: gen.markdown, lineMap: gen.anchors };
     v.lineMap = gen.anchors;
+  } else {
+    syncDependencies(v, id, []); // plugin removed or disabled since the last render
   }
   v.markdown = doc.markdown; // kept for the preview ↔ source toggle without re-reading
   v.dir = doc.dir;

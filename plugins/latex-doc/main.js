@@ -32,25 +32,30 @@ kd.onRequest("initialize", () => ({ ok: true }));
  * Reads the files the source imports, then their own imports, by name as
  * written — TeX resolves every `\input` against the main document's folder,
  * nested ones included. Unreadable = `null`: texToMarkdown warns about it.
+ * `read` = paths actually read, relative to `dir`: the document's
+ * `dependencies`, which Kroki Desk (≥ 3.32.0) watches to re-render it.
  * @param {string} source
  * @param {unknown} dir folder of the document being processed
- * @returns {Promise<import("./tex.js").InputFiles | undefined>}
+ * @returns {Promise<{ files: import("./tex.js").InputFiles | undefined, read: string[] }>}
  */
 async function readInputs(source, dir) {
-  if (typeof dir !== "string" || !dir) return undefined;
+  /** @type {string[]} */
+  const read = [];
+  if (typeof dir !== "string" || !dir) return { files: undefined, read };
   /** @type {import("./tex.js").InputFiles} */
   const files = {};
   const queue = inputsOf(source);
   // Bound on the files followed: a document is not a file tree crawler.
-  for (let read = 0; queue.length && read < 64; ) {
+  for (let tries = 0; queue.length && tries < 64; ) {
     const name = /** @type {string} */ (queue.shift());
     if (Object.hasOwn(files, name)) continue;
     files[name] = null;
     for (const rel of inputCandidates(name)) {
-      read++;
+      tries++;
       try {
         const { text } = await kd.request("host/readFile", { rel, dir });
         files[name] = String(text ?? "");
+        read.push(rel);
         queue.push(...inputsOf(files[name]));
         break;
       } catch {
@@ -58,23 +63,24 @@ async function readInputs(source, dir) {
       }
     }
   }
-  return files;
+  return { files, read };
 }
 
 kd.onRequest("document/transform", async ({ text, title, locale, dir }) => {
   const source = String(text ?? "");
-  return texToMarkdown(source, {
-    title: title == null ? undefined : String(title),
-    locale,
-    files: await readInputs(source, dir),
-  });
+  const { files, read } = await readInputs(source, dir);
+  return {
+    ...texToMarkdown(source, { title: title == null ? undefined : String(title), locale, files }),
+    dependencies: read,
+  };
 });
 
 // In a fence, the source is a fragment: neither preamble nor `\begin{document}`
 // required, and no `#` title (it would split the host document in two).
 kd.onRequest("fence/render", async ({ source, locale, dir }) => {
   const text = String(source ?? "");
-  const { markdown } = texToMarkdown(text, { fragment: true, locale, files: await readInputs(text, dir) });
+  const { files } = await readInputs(text, dir);
+  const { markdown } = texToMarkdown(text, { fragment: true, locale, files });
   return { format: "markdown", content: markdown };
 });
 

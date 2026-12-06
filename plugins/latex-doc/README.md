@@ -132,9 +132,11 @@ The rendering is **semantic**, not typographic. No markdown equivalent for:
   plugin read `.tex` files in the document's folder or below it
   (`read:siblings`, `siblingExtensions`): `\input{../commun/preambule}` is not
   read, and a warning names it. The TeX primitive form without braces
-  (`\input preambule`) is not followed either. **Editing an imported file
-  does not refresh the rendering**: Kroki Desk only watches the open file —
-  save the main file, or reopen it.
+  (`\input preambule`) is not followed either. Editing an imported file
+  refreshes the rendering with Kroki Desk 3.32.0 or later (the plugin
+  reports the files it read as `dependencies`); an older Kroki Desk only
+  watches the open file — save the main file, or reopen it. The imports of
+  a ` ```latex ` fence are followed but not watched.
 - **No bibliography.** `\cite{key}` displays the key in brackets;
   `thebibliography` is rendered as ordinary text.
 - **TikZ drawn by the host, and only if the machine has a TeX distribution.**

@@ -145,6 +145,12 @@ export interface DocumentTransformResult {
   anchors?: Anchor[];
   /** Displayed in a banner at the end of the document. */
   warnings?: string[];
+  /**
+   * Files read to render the document besides itself (`host/readFile`),
+   * relative to `dir`: the host watches them while the document is open and
+   * re-emits `document/transform` when one changes. Absent = none.
+   */
+  dependencies?: string[];
 }
 
 /** `fence/render` (§6.3), capabilities `fence:svg|html|markdown` — 30 s timeout. */

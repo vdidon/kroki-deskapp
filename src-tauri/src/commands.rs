@@ -576,6 +576,16 @@ impl ConfinedError {
 /// read stays local and bounded. The extension allowlist is the caller's
 /// responsibility.
 pub fn read_confined(base_dir: &str, rel: &str) -> Result<String, ConfinedError> {
+    let abs = resolve_confined(base_dir, rel)?;
+    let bytes = std::fs::read(&abs).map_err(|e| {
+        ConfinedError::denied(tr!("error.file.read", path = abs.display(), error = e))
+    })?;
+    Ok(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+/// Canonical path of an existing file of `base_dir` (or below) named by the
+/// untrusted `rel` — the checks of `read_confined`, without the read.
+pub fn resolve_confined(base_dir: &str, rel: &str) -> Result<PathBuf, ConfinedError> {
     let p = PathBuf::from(rel);
     if rel.contains('\0') {
         return Err(ConfinedError::denied(tr!("error.path.not_allowed")));
@@ -595,10 +605,39 @@ pub fn read_confined(base_dir: &str, rel: &str) -> Result<String, ConfinedError>
     if !abs.is_file() {
         return Err(ConfinedError::denied(tr!("error.path.not_file")));
     }
-    let bytes = std::fs::read(&abs).map_err(|e| {
-        ConfinedError::denied(tr!("error.file.read", path = abs.display(), error = e))
-    })?;
-    Ok(String::from_utf8_lossy(&bytes).into_owned())
+    Ok(abs)
+}
+
+/// Most dependencies watched per document: a plugin's list is untrusted.
+const MAX_DEPENDENCIES: usize = 64;
+
+/// Files a plugin read to render document `id` besides the document itself
+/// (`dependencies` of `document/transform`, spec §6.2), relative to the
+/// document's folder: watched while the tab is open, so that editing one
+/// re-renders the document (`watcher.rs`) — the `\input` of a LaTeX
+/// document, the imports of a DSL. The list comes from a plugin: same
+/// confinement as `read_confined`, and an entry outside the folder, missing
+/// or past `MAX_DEPENDENCIES` is skipped without a word. Replaces the
+/// previous list; an empty one stops the watches.
+#[tauri::command]
+pub fn set_doc_dependencies(app: AppHandle, id: u64, deps: Vec<String>) {
+    let dir = {
+        let st = app.state::<AppState>();
+        let st = st.0.lock().unwrap();
+        st.docs
+            .get(&id)
+            .and_then(|d| d.path.parent().map(Path::to_path_buf))
+    };
+    let Some(dir) = dir else {
+        return; // tab closed meanwhile
+    };
+    let dir = dir.to_string_lossy();
+    let paths: Vec<PathBuf> = deps
+        .iter()
+        .take(MAX_DEPENDENCIES)
+        .filter_map(|rel| resolve_confined(&dir, rel).ok())
+        .collect();
+    crate::watcher::set_dependencies(&app, id, paths);
 }
 
 /// Error message if `rel` leaves the folder without even consulting the disk:

@@ -50,7 +50,9 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
   preamble (`\input{preambule}`) gets its macros, theorems and TikZ styles —
   it used to render with formulas in red and unnumbered statements. Only
   `.tex` files of the document's folder or below are read; the source view
-  stays on the main file.
+  stays on the main file. Saving the shared preamble refreshes every open
+  document that reads it, as saving the document itself does — and so for
+  any plugin that reports the files it read (plugin protocol, `dependencies`).
 
 ### Fixed
 - **LaTeX documents numbered like the PDF**: the embedded `latex-doc` plugin

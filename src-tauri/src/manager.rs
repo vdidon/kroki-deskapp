@@ -266,25 +266,27 @@ pub fn open_in_first_window(app: &AppHandle, args: &[FileArg]) {
 
 /// Cleanup when a window is destroyed: frees its documents and their watchers.
 pub fn cleanup_window(app: &AppHandle, label: &str) {
-    let removed_paths: Vec<PathBuf> = {
+    let removed: Vec<(u64, PathBuf)> = {
         let st = app.state::<AppState>();
         let mut st = st.0.lock().unwrap();
         st.window_order.retain(|l| l != label);
         st.active.remove(label);
         let ids = st.tabs.remove(label).unwrap_or_default();
         ids.iter()
-            .filter_map(|id| st.docs.remove(id).map(|d| d.path))
+            .filter_map(|id| st.docs.remove(id).map(|d| (*id, d.path)))
             .collect()
     };
-    for p in &removed_paths {
-        release_doc(app, p);
+    for (id, p) in &removed {
+        release_doc(app, *id, p);
     }
 }
 
-/// A document's tab is gone: stops watching it, and deletes it if it was a
-/// pasted text no other tab shows (`clipboard::release`).
-fn release_doc(app: &AppHandle, path: &Path) {
+/// A document's tab is gone: stops watching it and the files its plugin read,
+/// and deletes it if it was a pasted text no other tab shows
+/// (`clipboard::release`).
+fn release_doc(app: &AppHandle, id: u64, path: &Path) {
     watcher::unwatch_file(app, path);
+    watcher::clear_dependencies(app, id);
     crate::clipboard::release(app, path);
 }
 
@@ -312,7 +314,7 @@ pub fn close_tab(app: &AppHandle, label: &str, doc_id: u64) {
         st.docs.remove(&doc_id).map(|d| d.path)
     };
     if let Some(p) = removed_path {
-        release_doc(app, &p);
+        release_doc(app, doc_id, &p);
     }
     sync_window(app, label);
 }
@@ -322,7 +324,7 @@ pub fn close_tab(app: &AppHandle, label: &str, doc_id: u64) {
 /// supplied by the frontend: a concurrent reorder cannot make it close the
 /// wrong tabs. If the active tab is closed, `doc_id` replaces it.
 pub fn close_tabs_around(app: &AppHandle, label: &str, doc_id: u64, side: &str) {
-    let removed_paths: Vec<PathBuf> = {
+    let removed: Vec<(u64, PathBuf)> = {
         let st = app.state::<AppState>();
         let mut st = st.0.lock().unwrap();
         let Some(ids) = st.tabs.get_mut(label) else {
@@ -345,11 +347,11 @@ pub fn close_tabs_around(app: &AppHandle, label: &str, doc_id: u64, side: &str) 
         }
         closed
             .iter()
-            .filter_map(|id| st.docs.remove(id).map(|d| d.path))
+            .filter_map(|id| st.docs.remove(id).map(|d| (*id, d.path)))
             .collect()
     };
-    for p in &removed_paths {
-        release_doc(app, p);
+    for (id, p) in &removed {
+        release_doc(app, *id, p);
     }
     sync_window(app, label);
 }

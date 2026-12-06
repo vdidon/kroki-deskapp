@@ -618,7 +618,7 @@ onLocaleChange((locale) => {
  * Validated result: strings coerced, anchors sanitized.
  * @param {PluginInfo} info
  * @param {{ text: string, path: string, dir: string, title: string }} doc
- * @returns {Promise<{ markdown: string, anchors: Anchor[], warnings: string[] }>}
+ * @returns {Promise<{ markdown: string, anchors: Anchor[], warnings: string[], dependencies: string[] }>}
  */
 export async function pluginTransformDocument(info, { text, path, dir, title }) {
   const t0 = performance.now();
@@ -632,6 +632,11 @@ export async function pluginTransformDocument(info, { text, path, dir, title }) 
     markdown: String(r?.markdown ?? ""),
     anchors: sanitizeAnchors(r?.anchors),
     warnings: Array.isArray(r?.warnings) ? r.warnings.map(String) : [],
+    // Untrusted: strings only; the backend confines them to the folder and
+    // bounds their number (`set_doc_dependencies`).
+    dependencies: Array.isArray(r?.dependencies)
+      ? r.dependencies.filter((d) => typeof d === "string" && d !== "")
+      : [],
   };
   // Plugin-only time (excluding the host's markdown render, cf. loading.js):
   // tells a plugin slowdown from a host one. Worker start-up included on the 1st call.
