@@ -66,6 +66,37 @@ const NUMBERED_MATH = new Set([
   "equation", "align", "alignat", "gather", "multline", "flalign", "eqnarray",
 ]);
 
+// Environments that number each of their rows (one `equation` step per `\\`
+// line, unless `\nonumber`/`\notag`) — `multline` and `equation` number the
+// whole block once.
+const MULTI_ROW_MATH = new Set(["align", "alignat", "gather", "flalign", "eqnarray"]);
+
+// Math environments KaTeX does not know, and the one it renders in their place.
+// `multline` (first line left, last right) has no equivalent: its lines are
+// centered by `gathered`, numbered once like the original.
+/** @type {Record<string, string>} */
+const KATEX_ENV = { multline: "gathered", "multline*": "gathered" };
+
+// TeX primitives followed by an unbraced dimension, glue or number
+// (`\vskip 0pt plus 12\baselineskip`, `\penalty-200`): the specification is
+// consumed with the command, otherwise it would be printed as text.
+const GLUE_MACROS = new Set(["vskip", "hskip", "kern", "mskip", "mkern", "penalty"]);
+const GLUE_NUM = String.raw`[-+]?\s*(?:\d+(?:[.,]\d*)?|[.,]\d+)`;
+const GLUE_DIMEN = String.raw`(?:${GLUE_NUM}\s*(?:true\s*)?(?:pt|pc|in|bp|cm|mm|dd|cc|sp|em|ex|mu|px|fil{1,3})(?![A-Za-z])|(?:${GLUE_NUM}\s*)?\\[A-Za-z@]+)`;
+const GLUE_RE = new RegExp(String.raw`^\s*${GLUE_DIMEN}(?:\s*plus\s*${GLUE_DIMEN})?(?:\s*minus\s*${GLUE_DIMEN})? ?`);
+const PENALTY_RE = /^\s*[-+]?\s*\d+ ?/;
+// Length registers that can stand for a dimension in a glue (`12\baselineskip`).
+const DIMEN_REGISTER = /^(?:[A-Za-z@]*(?:skip|width|height|depth|sep|indent|size|unit|stretch)|fill|z@|p@)$/;
+
+// babel-french ordinals and abbreviations (`1\ier{}` → 1er): superscripts.
+/** @type {Record<string, string>} */
+const FRENCH_SUPERSCRIPTS = Object.assign(Object.create(null), {
+  ier: "<sup>er</sup>", iere: "<sup>re</sup>", iers: "<sup>ers</sup>", ieres: "<sup>res</sup>",
+  ieme: "<sup>e</sup>", iemes: "<sup>es</sup>",
+  no: "n<sup>o</sup>", No: "N<sup>o</sup>", nos: "n<sup>os</sup>", Nos: "N<sup>os</sup>",
+  primo: "1<sup>o</sup>", secundo: "2<sup>o</sup>", tertio: "3<sup>o</sup>", quarto: "4<sup>o</sup>",
+});
+
 // Layout macros with no markdown counterpart: silently ignored (they carry no
 // information once pagination is dropped).
 const IGNORED_MACROS = new Set([
@@ -87,6 +118,7 @@ const IGNORED_MACROS = new Set([
   "rule", "textwidth", "linewidth", "columnwidth", "textheight", "paperwidth",
   "baselineskip", "parindent", "parskip", "tabcolsep", "arraystretch",
   "arraybackslash", "strut", "usetikzlibrary", "emergencystretch",
+  "vfil", "hfil", "vfilneg", "hfilneg", "nobreak", "allowbreak", "goodbreak", "filbreak",
 ]);
 
 // Boxes where only the **last** argument carries text (the previous ones are
@@ -514,6 +546,10 @@ function collectDefs(nodes, defs) {
       // args: [starred, ?, {\name}, [nargs], [default], {body}]
       const target = argRaw(n, 2).replace(/^\\/, "");
       if (!target || !/^[A-Za-z@]+$/.test(target)) continue;
+      // `\providecommand` only defines what does not exist yet: a document
+      // that sets `\prefixehyp` before `\input`-ing a preamble that
+      // "provides" a default keeps its own value.
+      if (name === "providecommand" && defs.macros.has(target)) continue;
       const nargs = Number(argRaw(n, 3)) || 0;
       defs.macros.set(target, {
         nargs,
@@ -537,7 +573,10 @@ function collectDefs(nodes, defs) {
       defs.theorems.set(env, {
         label: argRaw(n, 3) || env,
         counter: shared || env,
-        parent: hasArg(n, 4) ? argRaw(n, 4) : null,
+        // A shared counter (`[definition]`) is numbered like its owner,
+        // parent included: `\newtheorem{definition}{…}[section]` makes the
+        // propositions sharing it "3.2" too.
+        parent: hasArg(n, 4) ? argRaw(n, 4) : (shared ? defs.theorems.get(shared)?.parent ?? null : null),
         numbered: argRaw(n, 0) !== "*",
         style: defs.theoremStyle,
       });
@@ -565,6 +604,69 @@ function collectDefs(nodes, defs) {
     }
     for (const a of n.args ?? []) collectDefs(a.content ?? [], defs);
   }
+}
+
+/**
+ * Repairs an unbraced argument the parser read too long. Inside a sub- or
+ * superscript group (`x_{d \in \mathcal A_\varepsilon}`), unified-latex does not
+ * split the text into math tokens: `\mathcal` receives `A_` and prints
+ * `\mathcal{A_}`, which KaTeX rejects. As in TeX, an unbraced argument is one
+ * token: its first character stays in the argument, the rest goes back after
+ * the macro. The source decides whether the argument was braced — the AST
+ * gives `{` marks to both forms. Positions are trusted only when the source
+ * reads, at them, exactly the command name then the argument: the parser
+ * re-parses some arguments (`\frac`'s) with offsets relative to the argument.
+ * @param {TexNode[]} nodes
+ * @param {string} src text the nodes were parsed from (positions are offsets into it)
+ */
+function splitUnbracedArgs(nodes, src) {
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i];
+    if (n.type === "macro" && n.args?.length) {
+      for (const a of n.args) splitUnbracedArgs(a.content ?? [], src);
+      const a = n.args[n.args.length - 1];
+      const s = a.content?.length === 1 ? a.content[0] : null;
+      const start = s?.position?.start.offset;
+      const from = n.position?.start.offset;
+      if (s?.type !== "string" || a.openMark !== "{" || start === undefined || from === undefined) continue;
+      if (!/^[A-Za-z@]+$/.test(n.content) || src.slice(start, start + s.content.length) !== s.content) continue;
+      const head = src.slice(from, start);
+      if (!head.startsWith("\\" + n.content) || !/^\s*$/.test(head.slice(n.content.length + 1))) continue;
+      const chars = Array.from(s.content);
+      if (chars.length < 2) continue;
+      a.content = [{ ...s, content: chars[0] }];
+      nodes.splice(i + 1, 0, { type: "string", content: chars.slice(1).join("") });
+    } else if ("content" in n && Array.isArray(n.content)) {
+      splitUnbracedArgs(n.content, src);
+    }
+  }
+}
+
+/**
+ * Splits the body of a multi-row math environment at its top-level `\\` —
+ * not those of a nested `cases`/`pmatrix` or of a group.
+ * @param {string} s
+ * @returns {string[]}
+ */
+function splitMathRows(s) {
+  /** @type {string[]} */
+  const rows = [];
+  let depth = 0;
+  let start = 0;
+  for (const m of s.matchAll(/\\begin\s*\{|\\end\s*\{|\\\\|\\[A-Za-z@]+|\\.|[{}]/g)) {
+    const t = m[0];
+    if (t === "{") depth++;
+    else if (t === "}") depth--;
+    // `\begin{` opens the name's brace and the environment; `\end{` opens
+    // the name's brace and closes the environment.
+    else if (t.startsWith("\\begin")) depth += 2;
+    else if (t === "\\\\" && depth === 0) {
+      rows.push(s.slice(start, m.index));
+      start = (m.index ?? 0) + 2;
+    }
+  }
+  rows.push(s.slice(start));
+  return rows;
 }
 
 /**
@@ -678,6 +780,9 @@ const DEF_MARKERS = /\\(newcommand|renewcommand|providecommand|DeclareMathOperat
 // them, the arguments of `\newtcolorbox` would be loose groups.
 /** @type {Record<string, ArgSpec>} */
 const DEFS_SIGNATURES = {
+  // unified-latex gives \providecommand one argument fewer than \newcommand
+  // (no `d<>`): aligned so that `collectDefs` reads its name and body.
+  providecommand: { signature: "s d<> +m o +o +m" },
   newtcolorbox: { signature: "o m o o m" },
   renewtcolorbox: { signature: "o m o o m" },
 };
@@ -690,6 +795,7 @@ const DEFS_SIGNATURES = {
 const MACRO_SIGNATURES = {
   textsuperscript: { signature: "m" },
   textsubscript: { signature: "m" },
+  fup: { signature: "m" },
 };
 /** @type {Record<string, ArgSpec>} */
 const ENV_SIGNATURES = {
@@ -823,10 +929,17 @@ function tikzPreamble(source) {
  * Labels the plugin writes into the rendering itself (LaTeX's `\proofname`,
  * `\partname`, `\abstractname`), in the document's language — as LaTeX does.
  */
+const FRENCH_ORDINALS = [
+  "Première", "Deuxième", "Troisième", "Quatrième", "Cinquième", "Sixième", "Septième",
+  "Huitième", "Neuvième", "Dixième", "Onzième", "Douzième", "Treizième", "Quatorzième",
+  "Quinzième", "Seizième", "Dix-septième", "Dix-huitième", "Dix-neuvième", "Vingtième",
+];
 const LABELS = {
   en: {
     proof: "Proof",
     part: "Part",
+    /** @param {number} n */
+    partHeading: (n) => `Part ${roman(n)}`,
     abstract: "Abstract",
     untitled: "(untitled)",
     tikzSource: "TikZ source",
@@ -835,6 +948,9 @@ const LABELS = {
   fr: {
     proof: "Démonstration",
     part: "Partie",
+    // babel-french: "Première partie"… (ordinals up to twenty, as babel).
+    /** @param {number} n */
+    partHeading: (n) => (n <= FRENCH_ORDINALS.length ? `${FRENCH_ORDINALS[n - 1]} partie` : `Partie ${roman(n)}`),
     abstract: "Résumé",
     untitled: "(sans titre)",
     tikzSource: "Source TikZ",
@@ -958,7 +1074,16 @@ function generate(source, { title, fragment, M }) {
     if (box.nargs) envSignatures[name] = { signature: sig };
   }
   const parser = getParser({ macros: signatures, environments: envSignatures });
-  const ast = parser.parse(source);
+  /**
+   * Parse with the repair of {@link splitUnbracedArgs}.
+   * @param {string} raw
+   */
+  const parse = (raw) => {
+    const r = parser.parse(raw);
+    splitUnbracedArgs(r.content, raw);
+    return r;
+  };
+  const ast = parse(source);
   const docEnv = ast.content.find(
     /** @returns {n is Environment} */ (n) => n.type === "environment" && envName(n) === "document",
   );
@@ -1044,7 +1169,9 @@ function generate(source, { title, fragment, M }) {
       const level = ["section", "subsection", "subsubsection"].indexOf(c);
       return level >= 0 ? sectionNums[level] : (counters.get(c) ?? 0);
     };
-    const text = def.body
+    // User macros of the body are expanded first: `\prefixehyp\arabic{…}`
+    // with `\newcommand{\prefixehyp}{HN}` gives "HN1".
+    const text = expand(def.body)
       .replace(/\\(arabic|alph|Alph|roman|Roman)\s*\{\s*([A-Za-z@*]+)\s*\}/g, (_, style, c) => counterText(style, value(c)))
       .replace(/\\the([A-Za-z@]+)/g, (_, c) => {
         const level = ["section", "subsection", "subsubsection"].indexOf(c);
@@ -1093,7 +1220,7 @@ function generate(source, { title, fragment, M }) {
       const raw = expand(
         "\\" + n.content + (n.args ?? []).map((a) => a.openMark + printRaw(a.content) + a.closeMark).join(""),
       );
-      nodes = parser.parse(raw).content;
+      nodes = parse(raw).content;
       expandCache.set(key, nodes);
     }
     return nodes;
@@ -1143,26 +1270,49 @@ function generate(source, { title, fragment, M }) {
    * @param {string} env math environment, "" for `\[…\]`
    */
   const emitDisplayMath = (node, content, env) => {
-    const { math, labels: found } = prepareMath(content);
     const numbered = env ? NUMBERED_MATH.has(env) : false;
-    let tag = "";
-    let anchor = "";
-    if (numbered) {
-      const num = bump("equation");
-      anchor = `eq-${num}`;
-      tag = `\\tag{${num}}`;
-      openLabelTarget(String(num), anchor);
-    }
-    for (const k of found) takeLabel(k);
-    if (!math) return;
+    // `align`, `gather`…: one number per row, as amsmath does — a single
+    // `\tag` for the block would shift every following equation by one.
+    const rows = numbered && MULTI_ROW_MATH.has(env) ? splitMathRows(content) : [content];
+    /** @type {string[]} */
+    const anchors = [];
+    const parts = rows.map((row, r) => {
+      let raw = row;
+      let tag = "";
+      if (numbered) {
+        const user = /\\tag\*?\s*\{([^{}]*)\}/.exec(raw);
+        if (/\\(?:nonumber|notag)(?![A-Za-z@])/.test(raw)) {
+          raw = raw.replace(/\\(?:nonumber|notag)(?![A-Za-z@])/g, "");
+        } else if (user) {
+          // Tag written by the author: kept as is, the counter does not move.
+          // `slug` alone would give `\tag{*}` and `\tag{**}` the same identifier.
+          const anchor = slug("eq-tag", `${out.length}-${r}-${user[1]}`);
+          anchors.push(anchor);
+          openLabelTarget(user[1].trim(), anchor);
+        } else if (!(r > 0 && r === rows.length - 1 && !raw.trim())) {
+          // (a trailing `\\` opens no row)
+          const num = bump("equation");
+          const anchor = `eq-${num}`;
+          anchors.push(anchor);
+          tag = `\\tag{${num}}`;
+          openLabelTarget(String(num), anchor);
+        }
+      }
+      const { math, labels: found } = prepareMath(raw);
+      for (const k of found) takeLabel(k);
+      return math ? math + tag : "";
+    });
+    const math = parts.filter((p, r) => p || r < parts.length - 1).join(" \\\\\n");
+    if (!math.trim()) return;
     blank();
     anchorAt(node);
-    if (anchor) anchorDiv(anchor);
+    for (const a of anchors) anchorDiv(a);
+    const kenv = env ? KATEX_ENV[env] ?? env : env;
     const inner = env && MATH_ENVS_WRAPPED.has(env)
-      ? `\\begin{${env}}${math}\\end{${env}}`
+      ? `\\begin{${kenv}}${math}\\end{${kenv}}`
       : math;
     push("$$");
-    for (const line of `${inner}${tag}`.split("\n")) push(line);
+    for (const line of inner.split("\n")) push(line);
     push("$$");
     push("");
   };
@@ -1355,6 +1505,13 @@ function generate(source, { title, fragment, M }) {
       }
       return { text: escapeMd((letter + ACCENTS[name]).normalize("NFC")), next };
     }
+    if (FRENCH_SUPERSCRIPTS[name] !== undefined) return { text: FRENCH_SUPERSCRIPTS[name] };
+    if (name === "fup") {
+      const inner = emitInline(argNodes(n, n.args?.length ? n.args.length - 1 : 0), depth).trim();
+      return { text: inner ? `<sup>${inner}</sup>` : "" };
+    }
+    if (GLUE_MACROS.has(name)) return { text: "", next: skipGlue(siblings, i, name === "penalty") };
+    if (name === "par") return { text: " " };
     if (SPACING_MACROS.has(name)) return { text: " " };
     if (name === "\\" || name === "newline") return { text: "  \n" };
     if (name === "-" || name === "/") return { text: "" }; // hyphenation, italic correction
@@ -1364,6 +1521,47 @@ function generate(source, { title, fragment, M }) {
     const inner = (n.args ?? []).map((a) => emitInline(a.content ?? [], depth)).join(" ").trim();
     if (!inner) warnings.add(M.unknownCommand(name));
     return { text: inner };
+  };
+
+  /**
+   * Consumes the dimension, glue or number that follows a `GLUE_MACROS` command
+   * (`\vskip 0pt plus 12\baselineskip`, `\penalty-200`) and returns the index of
+   * the last node consumed. The parser cuts it into strings, spaces and
+   * register macros: they are read back as text, matched, and a node only
+   * partly covered keeps its remainder.
+   * @param {TexNode[]} siblings
+   * @param {number} i index of the command
+   * @param {boolean} integer `\penalty`: a number, not a glue
+   * @returns {number}
+   */
+  const skipGlue = (siblings, i, integer) => {
+    let text = "";
+    /** @type {number[]} */
+    const ends = [];
+    for (let j = i + 1; j < siblings.length && text.length < 120; j++) {
+      const s = siblings[j];
+      if (s.type === "whitespace") text += " ";
+      else if (s.type === "string") text += s.content;
+      else if (
+        !integer && s.type === "macro" && !s.args?.length &&
+        !GLUE_MACROS.has(s.content) && DIMEN_REGISTER.test(s.content)
+      ) text += "\\" + s.content;
+      else break;
+      ends.push(text.length);
+    }
+    const len = (integer ? PENALTY_RE : GLUE_RE).exec(text)?.[0].length ?? 0;
+    let last = i;
+    for (let k = 0; k < ends.length; k++) {
+      const begin = k ? ends[k - 1] : 0;
+      if (ends[k] <= len) {
+        last = i + 1 + k;
+        continue;
+      }
+      const s = siblings[i + 1 + k];
+      if (begin < len && s.type === "string") siblings[i + 1 + k] = { ...s, content: s.content.slice(len - begin) };
+      break;
+    }
+    return last;
   };
 
   // --- blocks ------------------------------------------------------------- //
@@ -1521,7 +1719,7 @@ function generate(source, { title, fragment, M }) {
       inline = [];
     };
     for (const n of nodes) {
-      if (n.type === "parbreak") {
+      if (n.type === "parbreak" || (n.type === "macro" && n.content === "par")) {
         flushInline();
       } else if (isBlockNode(n)) {
         flushInline();
@@ -1562,7 +1760,7 @@ function generate(source, { title, fragment, M }) {
     const anchor = num ? slug("part", num) : slug("part", text || String(out.length));
     anchorDiv(anchor);
     openLabelTarget(num || text, anchor);
-    push("## " + (num ? `${L.part} ${num} — ` : "") + (text || L.untitled));
+    push("## " + (num ? `${L.partHeading(partNum)} — ` : "") + (text || L.untitled));
     push("");
   };
 
@@ -1755,7 +1953,7 @@ function generate(source, { title, fragment, M }) {
           k++;
           if (template !== null) {
             const raw = fill(k);
-            cur.marker = emitInline(parser.parse(raw).content).trim();
+            cur.marker = emitInline(parse(raw).content).trim();
             if (ordered) cur.ref = plainLabel(raw);
           } else if (ordered) cur.ref = String(k);
         }
@@ -1901,7 +2099,7 @@ function generate(source, { title, fragment, M }) {
       re.lastIndex = j;
       if (!text.trim()) continue;
       const line = baseLine + (raw.slice(0, i).match(/\n/g) ?? []).length;
-      items.push({ marker: "", nodes: shiftLines(parser.parse(text).content, line) });
+      items.push({ marker: "", nodes: shiftLines(parse(text).content, line) });
     }
     blank();
     anchorAt(n);
@@ -1964,7 +2162,19 @@ function generate(source, { title, fragment, M }) {
       if (row.some((c) => c !== "")) rows.push(row);
       row = [];
     };
-    for (const c of n.content ?? []) {
+    // User macros are expanded before the split: one may produce whole rows
+    // (`\groupe{…}` = `\noalign{…}\multicolumn{…}{…}{…}\\`), whose `\\` and `&`
+    // end rows and cells as if written in the table.
+    /** @type {(nodes: TexNode[], depth: number) => TexNode[]} */
+    const flatten = (nodes, depth) =>
+      nodes.flatMap((c) =>
+        c.type === "macro" && defs.macros.has(c.content) && depth < MAX_EXPANSION_DEPTH
+          ? flatten(expandMacroNode(c), depth + 1)
+          : [c],
+      );
+    const items = flatten(n.content ?? [], 0);
+    for (let k = 0; k < items.length; k++) {
+      const c = items[k];
       if (c.type === "string" && c.content.includes("&")) {
         // The parser isolates `&` in its own node, but we split anyway:
         // a glued cell (`a&b`) must not be lost.
@@ -1987,6 +2197,12 @@ function generate(source, { title, fragment, M }) {
       ) {
         if (["toprule", "midrule", "bottomrule"].includes(c.content)) booktabs = true;
         if ((c.content === "midrule" || c.content === "hline") && rows.length === 1) headerRule = true;
+        if (c.content === "noalign" && !c.args?.length) {
+          // `\noalign{\vskip 4pt}`: vertical material between two rows, not a cell.
+          let j = k + 1;
+          while (items[j]?.type === "whitespace") j++;
+          if (items[j]?.type === "group") k = j;
+        }
         continue;
       } else {
         cell.push(c);
@@ -2128,7 +2344,7 @@ function generate(source, { title, fragment, M }) {
       const opt = args.find((a) => a.openMark === "[");
       titleRaw = opt ? (optionValue(printRaw(opt.content), "title") ?? "") : "";
     }
-    const title = titleRaw ? oneLine(emitInline(parser.parse(titleRaw).content)) : "";
+    const title = titleRaw ? oneLine(emitInline(parse(titleRaw).content)) : "";
     blank();
     anchorAt(n);
     const start = out.length;
@@ -2238,7 +2454,7 @@ function generate(source, { title, fragment, M }) {
     // overly long line and stays folded into the title.
     /** @type {TexNode[][]} */
     const lines = [[]];
-    for (const x of defs.meta.title ? parser.parse(defs.meta.title).content : []) {
+    for (const x of defs.meta.title ? parse(defs.meta.title).content : []) {
       if (x.type === "macro" && (x.content === "\\" || x.content === "newline")) lines.push([]);
       else lines[lines.length - 1].push(x);
     }
@@ -2261,7 +2477,7 @@ function generate(source, { title, fragment, M }) {
     const by = [defs.meta.author, defs.meta.date]
       .filter(Boolean)
       // `filter(Boolean)` has removed the undefined entries.
-      .map((v) => emitInline(parser.parse(/** @type {string} */ (v)).content).trim())
+      .map((v) => emitInline(parse(/** @type {string} */ (v)).content).trim())
       .filter(Boolean);
     if (by.length) {
       push(`*${by.join(" — ")}*`);

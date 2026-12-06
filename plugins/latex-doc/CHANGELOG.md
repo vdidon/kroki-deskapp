@@ -4,6 +4,48 @@ All notable changes to this plugin are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 versioning follows [semver](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.1] - 2026-12-06
+
+Found by comparing the rendering of fifteen real documents with pdflatex's
+(`.aux` labels, table of contents, formulas, text).
+
+### Fixed
+
+- **One number per row** of a numbered `align`, `alignat`, `gather`: the
+  block got a single `\tag`, so its second row shared the first one's number
+  and every following equation was one short of the PDF. `\nonumber`,
+  `\notag` and an author's `\tag{…}` (which leaves the counter alone) are
+  honored per row; a nested `cases` or `pmatrix` is not a row.
+- **Shared counter numbered within sections**: after
+  `\newtheorem{definition}{…}[section]`, a
+  `\newtheorem{proposition}[definition]{…}` is numbered "3.2" like the
+  definitions, not "2".
+- **`\the<counter>` using a user macro**:
+  `\renewcommand{\thehypothese}{\prefixehyp\arabic{hypothese}}` gave "1"
+  instead of "HN1"; the macro is now expanded, in headings and `\ref`s.
+- **`\providecommand`** was never read (its arguments were misaligned) and,
+  read, would have overwritten an existing definition: it now defines only
+  what does not exist yet.
+- **`multline`, `multline*`** reached KaTeX, which does not know them: the
+  formula was displayed in red. Rendered through `gathered` (lines
+  centered), numbered once.
+- **Unbraced argument inside a sub/superscript**:
+  `x_{d \in \mathcal A_\varepsilon}` became `\mathcal{A_}\varepsilon` (red
+  formula) and `y^{\mathbf v_i}` set `v_i` in bold; as in TeX, the argument
+  is now the first token only.
+- **TeX glue printed as text**: `\vskip 0pt plus 12\baselineskip\penalty-200`
+  showed "0pt plus 12-200"; the lengths of `\vskip`, `\hskip`, `\kern`,
+  `\mskip` and the number of `\penalty` are consumed, and `\par` ends the
+  paragraph instead of raising a warning.
+- **A macro that writes table rows** (`\noalign{\vskip 4pt}\multicolumn{3}{l}{…}\\`)
+  merged its title into the next row behind a stray "4pt": user macros of a
+  table are expanded before rows and cells are split, and `\noalign` content
+  is dropped.
+- **babel-french**: `\ier`, `\iere`, `\ieme`, `\No`, `\fup{…}`… render as
+  superscripts (1<sup>er</sup>, n<sup>o</sup>) instead of disappearing, and a
+  `\part` heading reads "Première partie", "Deuxième partie"… (`\ref` still
+  gives the roman number, as in LaTeX).
+
 ## [1.6.0] - 2026-11-04
 
 ### Added

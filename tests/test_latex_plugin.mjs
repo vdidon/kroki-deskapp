@@ -477,7 +477,7 @@ group("Document language (labels inserted by the plugin)", () => {
   const fr = texToMarkdown(doc(body, String.raw`\usepackage{amsthm} \usepackage[french]{babel}`)).markdown;
   check(
     "fr: Résumé, Partie, Démonstration, sans titre",
-    fr.includes("**Résumé**") && /^## Partie I — Cadrage$/m.test(fr) && fr.includes("*Démonstration.* Ok.") && fr.includes("(sans titre)"),
+    fr.includes("**Résumé**") && /^## Première partie — Cadrage$/m.test(fr) && fr.includes("*Démonstration.* Ok.") && fr.includes("(sans titre)"),
     fr,
   );
   const tikz = (nodes) =>
@@ -756,6 +756,109 @@ group("LaTeX source highlighting", () => {
   check("ordinary command ≠ structure", highlightLatex("\\emph{x}").includes('<span class="hljs-built_in">\\emph</span>'));
   check("lone `$` does not contaminate what follows", plain(highlightLatex("prix : 5 $ et suite\nligne 2")) === "prix : 5 $ et suite\nligne 2");
   check("empty input tolerated", highlightLatex("") === "");
+});
+
+group("PDF fidelity: compared with pdflatex (numbering, tables, glue)", () => {
+  // \providecommand keeps an existing definition; \the<counter> expands user macros.
+  {
+    const { markdown } = texToMarkdown(
+      doc(
+        "\\begin{hypothese}\\label{h:a} A. \\end{hypothese}\nVoir \\ref{h:a} et $\\foo$.",
+        "\\newcommand{\\prefixehyp}{HN}\n\\providecommand{\\prefixehyp}{H}\n\\providecommand{\\foo}{X}\n" +
+          "\\newtheorem{hypothese}{Hypothèse}\n\\renewcommand{\\thehypothese}{\\prefixehyp\\arabic{hypothese}}",
+      ),
+    );
+    check("\\the<counter> expands a user macro (HN1)", markdown.includes("**Hypothèse HN1.** A."), markdown);
+    check("\\ref gives the prefixed number", markdown.includes("[HN1](#hypothese-hn1)"), markdown);
+    check("\\providecommand defines an absent macro", markdown.includes("$X$"), markdown);
+  }
+  // One number per row of a numbered align/gather, as amsmath.
+  {
+    const { markdown } = texToMarkdown(
+      doc(
+        "\\begin{align} a &= b \\label{eq:a}\\\\ c &= d \\label{eq:b} \\end{align}\n" +
+          "\\begin{equation} e \\label{eq:c} \\end{equation}\n" +
+          "\\begin{align} f &= g \\nonumber \\\\ h &= \\begin{cases} 1 \\\\ 2 \\end{cases} \\label{eq:d}\\\\ j &= k \\tag{*}\\label{eq:s} \\end{align}\n" +
+          "\\begin{gather} u \\\\ v \\notag \\\\ \\end{gather}\n" +
+          "Refs \\eqref{eq:a} \\eqref{eq:b} \\ref{eq:c} \\ref{eq:d} \\ref{eq:s}.",
+      ),
+    );
+    check("each align row numbered", /a\s*&= b\s*\\tag\{1\} \\\\\n\s*c\s*&= d\s*\\tag\{2\}/.test(markdown), markdown);
+    check("following equations not shifted", markdown.includes("[(2)](#eq-2)") && markdown.includes("[3](#eq-3)") && markdown.includes("[4](#eq-4)"), markdown);
+    check("\\nonumber row and nested cases: one number", (markdown.match(/\\tag\{4\}/g) ?? []).length === 1, markdown);
+    check("author's \\tag kept, counter untouched", markdown.includes("\\tag{*}") && /\[\*\]\(#eq-tag-[^)]+\)/.test(markdown), markdown);
+    check("gather: \\notag and trailing \\\\ give no number", markdown.includes("\\tag{5}") && !markdown.includes("\\tag{6}"), markdown);
+    check("multi-row formulas compile", katexErrors(markdown).errors.length === 0, JSON.stringify(katexErrors(markdown).errors));
+  }
+  // A counter shared with a theorem numbered within sections.
+  {
+    const { markdown } = texToMarkdown(
+      doc(
+        "\\section{A}\\begin{definition}x\\end{definition}\\begin{proposition}\\label{p:a}y\\end{proposition}\n" +
+          "\\section{B}\\begin{proposition}\\label{p:b}z\\end{proposition}\nVoir \\ref{p:a}, \\ref{p:b}.",
+        "\\newtheorem{definition}{Définition}[section]\n\\newtheorem{proposition}[definition]{Proposition}",
+      ),
+    );
+    check("shared counter inherits [section]", markdown.includes("**Proposition 1.2.**") && markdown.includes("**Proposition 2.1.**"), markdown);
+    check("\\ref to it too", markdown.includes("[1.2](") && markdown.includes("[2.1]("), markdown);
+  }
+  // A user macro producing a table row (\noalign + \multicolumn + \\).
+  {
+    const { markdown } = texToMarkdown(
+      doc(
+        "\\begin{tabular}{ll}\nA & B \\\\\n\\groupe{G1}\na1 & b1 \\\\\n\\end{tabular}",
+        "\\newcommand{\\groupe}[1]{\\noalign{\\vskip 4pt}\\multicolumn{2}{l}{\\emph{#1}}\\\\ \\noalign{\\vskip 2pt}}",
+      ),
+    );
+    check("group row on its own row", markdown.includes("| *G1* |  |") && markdown.includes("| a1 | b1 |"), markdown);
+    check("\\noalign content not printed", !/\dpt/.test(markdown), markdown);
+  }
+  // TeX glue after \vskip, \hskip, \kern, \penalty.
+  {
+    const { markdown, warnings } = texToMarkdown(
+      doc(
+        "Avant.\n\\par\\vskip 0pt plus 12\\baselineskip\\penalty-200\\vskip 0pt plus -12\\baselineskip\n" +
+          "Après \\kern2pt x \\hskip 1em minus 2pt y.",
+      ),
+    );
+    check("glue specification not printed", !/pt|plus|200|baselineskip/.test(markdown.replace(/^#.*$/m, "")), markdown);
+    check("text around glue kept", markdown.includes("Avant.") && /Après x y\./.test(markdown), markdown);
+    check("\\par and glue raise no warning", warnings.length === 0, warnings.join(" | "));
+  }
+  // Unbraced argument inside a sub/superscript group (unified-latex reads "A_").
+  {
+    const { markdown } = texToMarkdown(
+      doc("\\[ x_{d \\in \\mathcal A_\\varepsilon(V)} \\]\n$y^{\\mathbf v_i}$ et $z^{\\mathbf{v_i}}$ et $\\frac12$ et $\\frac{1}{w_{i_0}}$."),
+    );
+    check("unbraced \\mathcal takes one token", markdown.includes("\\mathcal{A}_\\varepsilon"), markdown);
+    check("unbraced \\mathbf takes one token", markdown.includes("\\mathbf{v}_i"), markdown);
+    check("braced argument untouched", markdown.includes("\\mathbf{v_i}") && markdown.includes("\\frac{1}{w_{i_0}}"), markdown);
+    check("formulas compile", katexErrors(markdown).errors.length === 0, JSON.stringify(katexErrors(markdown).errors));
+  }
+  // multline: unknown to KaTeX, rendered as gathered, numbered once.
+  {
+    const { markdown } = texToMarkdown(
+      doc("\\begin{multline} a \\\\ b \\end{multline}\n\\begin{multline*} c \\\\ d \\end{multline*}"),
+    );
+    check("multline rendered through gathered", (markdown.match(/\\begin\{gathered\}/g) ?? []).length === 2 && !markdown.includes("multline"), markdown);
+    check("multline numbered once", (markdown.match(/\\tag\{/g) ?? []).length === 1, markdown);
+    check("multline compiles", katexErrors(markdown).errors.length === 0, JSON.stringify(katexErrors(markdown).errors));
+  }
+  // babel-french: ordinals, \part headings.
+  {
+    const fr = texToMarkdown(
+      doc(
+        "\\part{Un}\nLe 1\\ier{} janvier, le 2\\ieme{} mois, la 1\\iere{} fois, \\No 5, 3\\fup{e}.\n\\part{Deux}\nFin.",
+        "\\usepackage[french]{babel}",
+      ),
+    ).markdown;
+    check("\\ier, \\ieme, \\iere, \\No, \\fup as superscripts",
+      fr.includes("1<sup>er</sup> janvier") && fr.includes("2<sup>e</sup> mois") && fr.includes("1<sup>re</sup> fois") &&
+        fr.includes("N<sup>o</sup>") && fr.includes("3<sup>e</sup>"), fr);
+    check("French \\part: Première/Deuxième partie", /^## Première partie — Un$/m.test(fr) && /^## Deuxième partie — Deux$/m.test(fr), fr);
+    const en = texToMarkdown(doc("\\part{One}\nx\n\\part{Two}\ny")).markdown;
+    check("English \\part unchanged", /^## Part II — Two$/m.test(en), en);
+  }
 });
 
 // --------------------------------------------------------------------------- //

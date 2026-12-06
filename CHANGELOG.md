@@ -47,6 +47,15 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
   diagrams (graphviz nodes linked to another document) show it too.
 
 ### Fixed
+- **LaTeX documents numbered like the PDF**: the embedded `latex-doc` plugin
+  1.6.1 gives each row of a numbered `align` or `gather` its own number
+  (the whole block used to share one, shifting every later equation), numbers
+  a theorem sharing a counter numbered within sections as LaTeX does (`3.2`,
+  not `2`), keeps a hypothesis prefix defined by a macro (`HN1`, not `1`),
+  renders `multline` instead of an error, reads `\mathcal A_\varepsilon`
+  inside a subscript, no longer prints `\vskip` lengths or `\noalign`
+  spacing as text, and writes French ordinals (`1\ier{}` → 1er) and part
+  headings (« Première partie ») like babel.
 - **A session opened from outside stays in front**: a `.kdws` opened while
   Kroki Desk was already running — from a jump list pin on the taskbar icon,
   a double-click in Explorer or the command line — opened in its new window,
