@@ -5,7 +5,7 @@ All notable changes to Kroki Desk are recorded in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
-## [3.32.0] — 2026-11-16
+## [3.32.0] — 2026-12-06
 
 ### Added
 - **`Ctrl+V` opens what the clipboard holds**: files copied in Explorer, or
@@ -1167,7 +1167,7 @@ and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.htm
 - Single-instance **CLI** and **local Kroki API** (HTTP `127.0.0.1`), plus
   support for an optional external Kroki server.
 
-[3.32.0]: #3320--2026-11-16
+[3.32.0]: #3320--2026-12-06
 [3.31.0]: #3310--2026-11-16
 [3.30.0]: #3300--2026-10-28
 [3.29.0]: #3290--2026-10-22
