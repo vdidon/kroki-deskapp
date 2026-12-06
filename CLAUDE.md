@@ -248,7 +248,7 @@ What the overlay carries, and why:
   `.deb` container. `bundled::stage` copies the retained archives to
   `src-tauri/bundled-plugins/` (gitignored, **emptied on every build**) — this is
   where the fragment's `<File>` entries read them — and fails with a pointer to
-  `python build_dist.py --plugins-only` if one is missing; `build_dist.py` (which
+  `python build_dist.py --plugins` if one is missing; `build_dist.py` (which
   packs and bundles by default, see § « Linux builds ») chains the two
   steps by itself. The `bundled-plugins/` subfolder is not cosmetic:
   since `resource_dir()` is the exe's folder, a portable binary launched from
@@ -438,14 +438,14 @@ each versioned + unversioned twin.
 Each step is removed by its `--skip-…` (`--skip-skill`, `--skip-plugins`,
 `--skip-native`, `--skip-msi`, `--skip-appimage`, `--skip-binary`, `--skip-deb`,
 `--skip-rpm`, `--skip-pacman`)
-or isolated by its `--…-only` (`--skill-only`, `--native-only`, `--plugins-only`,
-`--msi-only`, `--deb-only`, `--rpm-only`, `--pacman-only` (keeps the `.deb`),
-combinable — union of the kept steps); added to these are `--skip-image-build`, `--compile-only`
+or isolated by its `--<step>` (`--skill`, `--native`, `--plugins`,
+`--msi`, `--deb`, `--rpm`, `--pacman` (keeps the `.deb`),
+combinable — union of the kept steps); added to these are `--skip-image-build`, `--compile`
 (Linux cargo build for verification only, no artifact), `--test` (headless
 Xvfb runtime test via `scripts/linux_runtime_run.sh`, incompatible with the
-`--…-only`) and `--test-install` (installation test of the run's packages on
+`--<step>`) and `--test-install` (installation test of the run's packages on
 the current distributions, see § « Linux packages »). Three dependencies between steps: the MSI is **skipped outright outside
-Windows** (WiX v3 does not run there — error only if `--msi-only` requires it),
+Windows** (WiX v3 does not run there — error only if `--msi` requires it),
 the Arch package needs the `.deb` of the same run, and the MSI as well as the
 Linux packages embed the `.kdext`, so `--skip-plugins` makes them
 reuse those already in `dist/` (useful to re-run an installer without

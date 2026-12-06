@@ -226,7 +226,7 @@ fn read_manifest(kdext: &Path, id: &str, cmd: &str) -> (String, Vec<String>, Vec
     let file = fs::File::open(kdext).unwrap_or_else(|_| {
         die(&format!(
             "{cmd}: {} missing — build the shipped plugins first:\n    \
-             python build_dist.py --plugins-only",
+             python build_dist.py --plugins",
             kdext.display()
         ))
     });

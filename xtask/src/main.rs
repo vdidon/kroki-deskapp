@@ -310,7 +310,7 @@ fn build_linux_packages(formats: &[&str], extra: &[String]) {
             "{cmd}: the Linux packages can only be built on Linux (the bundlers \
              set Unix permissions there) — run on a Linux machine/container (see \
              CLAUDE.md § \"Linux builds\"). From Windows: python build_dist.py \
-             --deb-only / --rpm-only, which go through Docker."
+             --deb / --rpm, which go through Docker."
         );
         exit(1);
     }

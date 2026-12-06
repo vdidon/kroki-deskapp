@@ -3,7 +3,7 @@
 single command, from Windows or Linux.
 
 Everything is produced by default; each step is removed by its --skip-*, or
-isolated by its --*-only (combinable: the steps kept are the union). Each artifact is published suffixed with the version
+isolated by its --<step> (combinable: the steps kept are the union). Each artifact is published suffixed with the version
 (source of truth: src-tauri/Cargo.toml) and paired with an unversioned file
 pointing at the same content (hardlink, copy as a fallback — see publish_dist
 in xtask/src/main.rs):
@@ -80,17 +80,17 @@ Examples:
     python build_dist.py --skip-native --skip-appimage --skip-msi --skip-deb --skip-rpm --skip-pacman
                                                     # just the bare Linux binary
     python build_dist.py --list                     # available steps, builds nothing
-    python build_dist.py --native-only              # just the native binary (no Docker; alias --exe-only)
-    python build_dist.py --plugins-only             # just the .kdext (neither cargo nor Docker)
-    python build_dist.py --skill-only               # just the .skill (neither cargo nor Docker)
-    python build_dist.py --msi-only                 # just the .kdext + the MSI (no Docker)
-    python build_dist.py --msi-only --skip-plugins  # just the MSI, .kdext from dist/ reused
-    python build_dist.py --deb-only                 # just the .kdext + the .deb (Docker)
-    python build_dist.py --rpm-only --pacman-only   # .kdext + .deb + .rpm + Arch package (Docker)
-    python build_dist.py --deb-only --rpm-only --pacman-only --test-install
+    python build_dist.py --native                   # just the native binary (no Docker; alias --exe)
+    python build_dist.py --plugins                  # just the .kdext (neither cargo nor Docker)
+    python build_dist.py --skill                    # just the .skill (neither cargo nor Docker)
+    python build_dist.py --msi                      # just the .kdext + the MSI (no Docker)
+    python build_dist.py --msi --skip-plugins       # just the MSI, .kdext from dist/ reused
+    python build_dist.py --deb                      # just the .kdext + the .deb (Docker)
+    python build_dist.py --rpm --pacman             # .kdext + .deb + .rpm + Arch package (Docker)
+    python build_dist.py --deb --rpm --pacman --test-install
                                                     # all Linux packages, installed on every distribution
-    python build_dist.py --native-only --msi-only   # native binary + .kdext + MSI (no Docker)
-    python build_dist.py --compile-only             # Linux compile check only
+    python build_dist.py --native --msi             # native binary + .kdext + MSI (no Docker)
+    python build_dist.py --compile                  # Linux compile check only
     python build_dist.py --channel public           # public channel artifacts
     python build_dist.py --channel all              # public and local channels in one pass
 """
@@ -119,19 +119,19 @@ COMMON_VOLUMES = [
 # The steps, in execution order. Each has a --skip-<step>.
 STEPS = ("skill", "plugins", "native", "msi", "appimage", "binary", "deb", "rpm", "pacman")
 
-# Each --<x>-only: the step it isolates (the one whose --skip- would
-# contradict it) and the set of steps it keeps. --compile-only keeps none:
+# Each --<x>: the step it isolates (the one whose --skip- would
+# contradict it) and the set of steps it keeps. --compile keeps none:
 # it produces no artifact.
 ONLY_MODES = {
-    "skill_only": ("skill", {"skill"}),
-    "native_only": ("native", {"native"}),
-    "plugins_only": ("plugins", {"plugins"}),
-    "msi_only": ("msi", {"plugins", "msi"}),
-    "deb_only": ("deb", {"plugins", "deb"}),
-    "rpm_only": ("rpm", {"plugins", "rpm"}),
+    "skill": ("skill", {"skill"}),
+    "native": ("native", {"native"}),
+    "plugins": ("plugins", {"plugins"}),
+    "msi": ("msi", {"plugins", "msi"}),
+    "deb": ("deb", {"plugins", "deb"}),
+    "rpm": ("rpm", {"plugins", "rpm"}),
     # The Arch package is derived from the .deb of the same run.
-    "pacman_only": ("pacman", {"plugins", "deb", "pacman"}),
-    "compile_only": (None, set()),
+    "pacman": ("pacman", {"plugins", "deb", "pacman"}),
+    "compile": (None, set()),
 }
 
 # Suffixes (Path.suffix) of the Linux artifacts other than the bare binary,
@@ -330,6 +330,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
+        allow_abbrev=False,  # build_dist contract: --ms must not silently mean --msi
     )
     parser.add_argument("--skip-image-build", action="store_true",
                         help="do not rebuild the Docker image (fast anyway thanks to the layer cache)")
@@ -337,9 +338,9 @@ def main() -> None:
                         help="do not pack the Claude Code skill (.skill)")
     parser.add_argument("--skip-plugins", action="store_true",
                         help="do not (re)pack the plugins' .kdext; the MSI and the .deb then reuse those already in dist/")
-    # --exe-only / --skip-exe / --list: aliases of the build_dist contract shared
+    # --exe / --skip-exe / --list: aliases of the build_dist contract shared
     # by every repo (same command and options everywhere, see the other repos'
-    # build_dist.py); --native-only stays the canonical name here.
+    # build_dist.py); --native stays the canonical name here.
     parser.add_argument("--list", action="store_true",
                         help="list the available steps and exit")
     parser.add_argument("--skip-native", "--skip-exe", action="store_true",
@@ -356,21 +357,21 @@ def main() -> None:
                         help="do not build the Fedora/openSUSE/RHEL .rpm package")
     parser.add_argument("--skip-pacman", action="store_true",
                         help="do not build the Arch Linux .pkg.tar.zst package")
-    parser.add_argument("--skill-only", action="store_true",
+    parser.add_argument("--skill", action="store_true",
                         help="pack only the Claude Code skill (no cargo, no Docker)")
-    parser.add_argument("--native-only", "--exe-only", action="store_true",
+    parser.add_argument("--native", "--exe", action="store_true",
                         help="build only the host's native binary (no Docker required)")
-    parser.add_argument("--plugins-only", action="store_true",
+    parser.add_argument("--plugins", action="store_true",
                         help="pack only the plugins (no cargo, no Docker)")
-    parser.add_argument("--msi-only", action="store_true",
+    parser.add_argument("--msi", action="store_true",
                         help="build only the plugins and the MSI (no Docker)")
-    parser.add_argument("--deb-only", action="store_true",
+    parser.add_argument("--deb", action="store_true",
                         help="build only the plugins and the .deb (Docker required)")
-    parser.add_argument("--rpm-only", action="store_true",
+    parser.add_argument("--rpm", action="store_true",
                         help="build only the plugins and the .rpm (Docker required)")
-    parser.add_argument("--pacman-only", action="store_true",
+    parser.add_argument("--pacman", action="store_true",
                         help="build only the plugins, the .deb and the Arch package derived from it (Docker required)")
-    parser.add_argument("--compile-only", action="store_true",
+    parser.add_argument("--compile", action="store_true",
                         help="just a check `cargo build` (debug) in the container, no artifact")
     parser.add_argument("--channel", choices=(*CHANNELS, "all"), default="local",
                         help="distribution channel: plugin bundling strategy of the MSI/.deb; public = also copies into dist/public/<version>/; all = public then local, installers built twice (default: local)")
@@ -390,12 +391,12 @@ def main() -> None:
         parser.error("the Arch package is derived from the .deb of the same run: "
                      "--skip-deb requires --skip-pacman")
 
-    # Recorded before the --*-only options force the other skips, so that the
+    # Recorded before the --<step> options force the other skips, so that the
     # "skipped" messages name the option actually typed.
     explicit_skips = {s for s in STEPS if getattr(args, f"skip_{s}")}
 
-    # The --*-only options combine: the steps kept are the union of theirs
-    # (--native-only --msi-only = native binary + plugins + MSI).
+    # The --<step> options combine: the steps kept are the union of theirs
+    # (--native --msi = native binary + plugins + MSI).
     selected = [name for name in ONLY_MODES if getattr(args, name)]
     only_flag = None
     if selected:
@@ -413,12 +414,12 @@ def main() -> None:
                 setattr(args, f"skip_{step}", True)
 
     def nothing_left(after: str) -> bool:
-        """With --*-only, true once every step after `after` is skipped: stop
+        """With --<step>, true once every step after `after` is skipped: stop
         there rather than print a "skipped" line for each of them. The Linux
-        compile check (--compile-only) sits between the MSI and the AppImage."""
+        compile check (--compile) sits between the MSI and the AppImage."""
         if not selected:
             return False
-        if args.compile_only and STEPS.index(after) <= STEPS.index("msi"):
+        if args.compile and STEPS.index(after) <= STEPS.index("msi"):
             return False
         return all(getattr(args, f"skip_{s}") for s in STEPS[STEPS.index(after) + 1:])
 
@@ -426,8 +427,8 @@ def main() -> None:
     # error — unless it is explicitly the only artifact requested.
     msi_skip_reason = None
     if not IS_WINDOWS and not args.skip_msi:
-        if args.msi_only:
-            parser.error("--msi-only: the MSI installer can only be built on Windows (WiX v3 only runs there)")
+        if args.msi:
+            parser.error("--msi: the MSI installer can only be built on Windows (WiX v3 only runs there)")
         args.skip_msi = True
         msi_skip_reason = "WiX v3 only runs on Windows"
 
@@ -437,7 +438,7 @@ def main() -> None:
         say(f"== {label}: skipped ({reason}) ==", "33")
 
     needs_docker = (
-        args.compile_only
+        args.compile
         or not args.skip_binary
         or not args.skip_appimage
         or not args.skip_deb
@@ -538,7 +539,7 @@ def main() -> None:
         else:
             say("== Docker image: build skipped (--skip-image-build) ==", "33")
 
-    if args.compile_only:
+    if args.compile:
         say("== Compile only (cargo build) ==")
         run(["docker", "run", "--rm", *COMMON_VOLUMES,
              "-e", "CARGO_TARGET_DIR=/target", IMAGE_NAME, "cargo", "build"])

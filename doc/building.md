@@ -47,12 +47,12 @@ a cheap artifact):
 
 Each step is removed with its `--skip-…` (`--skip-plugins`, `--skip-native`,
 `--skip-msi`, `--skip-appimage`, `--skip-binary`, `--skip-deb`, `--skip-rpm`,
-`--skip-pacman`) or isolated with its `--…-only` (`--skill-only`, `--native-only`,
-`--plugins-only`, `--msi-only`, `--deb-only`, `--rpm-only`, `--pacman-only`;
-combinable — `--native-only --msi-only` builds the native binary, the `.kdext`
+`--skip-pacman`) or isolated with its `--<step>` (`--skill`, `--native`,
+`--plugins`, `--msi`, `--deb`, `--rpm`, `--pacman`;
+combinable — `--native --msi` builds the native binary, the `.kdext`
 and the MSI). The Arch package is derived from the `.deb` of the same run:
-`--pacman-only` builds the `.deb` too, and `--skip-deb` requires
-`--skip-pacman`. Also available: `--skip-image-build`, `--compile-only`
+`--pacman` builds the `.deb` too, and `--skip-deb` requires
+`--skip-pacman`. Also available: `--skip-image-build`, `--compile`
 (verification-only Linux compilation, no artifact), `--test` (headless
 runtime test under Xvfb) and `--test-install` (see below). Without Docker:
 `--skip-appimage --skip-binary --skip-deb --skip-rpm --skip-pacman`.
@@ -127,7 +127,7 @@ csv-tables
 `bundled-plugins.default.txt`, tracked, provides the default selection. The order
 of the lines is that of the MSI page. The display name and the extensions to
 associate are read from the `manifest.json` of each `dist/<id>.kdext` archive,
-which must therefore exist (`python build_dist.py --plugins-only`). The WiX
+which must therefore exist (`python build_dist.py --plugins`). The WiX
 fragment and the Linux packages overlay derived from it are generated on each build;
 `cargo run --manifest-path xtask/Cargo.toml -- bundled` produces them on their own,
 for review.

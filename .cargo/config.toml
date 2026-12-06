@@ -23,7 +23,7 @@
 # the overlay enables bundling without touching tauri.conf.json (see CLAUDE.md
 # §§ "Linux builds" and "Windows installer (MSI)"). build-msi and the Linux
 # packages require the plugin archives shipped in dist/ — they embed them
-# (python build_dist.py --plugins-only).
+# (python build_dist.py --plugins).
 [alias]
 run-app = "run --manifest-path src-tauri/Cargo.toml"
 build-app = "run --quiet --manifest-path xtask/Cargo.toml -- build"
